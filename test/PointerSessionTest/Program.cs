@@ -1165,6 +1165,109 @@ internal static class Program
         }
     }
 
+    private static void KanjiNeighbours()
+    {
+        var auto=new Settings(200) { Language="auto", KeepTranslations=true };
+        var first=Row(Initial,0,"ファイルを開く");
+        var word=Row(Initial,1,"保存");
+        var last=Row(Initial,2,"キャンセル");
+        var zh=first with { Text="打开文档" };
+        var cn=last with { Text="系统设置" };
+        var settings=word with { Text="設定" };
+        foreach (bool pointer in new[]{false,true})
+        {
+            Reset();
+            var storage=new TranslationCache();
+            using (var s=CachedSession(storage,auto,pointer,first,word,last))
+            {
+                RequestedOnce(s,first.Text,word.Text,last.Text);
+                Check(s.Calls==1 && s.Search("保存").Length==1,"Japanese kanji missed in the initial frame");
+                Screen.Frame=new[]{zh,word,cn};
+                s.Refresh();
+                TranslationWindow.FinishFrame();
+                Check(!s.HasCaptions && !TranslationWindow.VisibleLabels.Any(),"Retained kanji covered a Chinese label");
+                Screen.Frame=new[]{last,word,first};
+                s.Refresh();
+                Check(s.Calls==1 && s.Search("保存").Length==1,"Reordered Japanese labels requested again");
+            }
+            using (var s=CachedSession(storage,auto,pointer,zh,word,cn))
+                Check(s.Calls==0 && s.LocalHits==0 && !s.HasCaptions,"Japanese disk hit leaked onto Chinese text");
+            using (var s=CachedSession(storage,auto,pointer,first,word,last))
+                Check(s.Calls==0 && s.LocalHits==3,"Japanese cache missed after reopening");
+        }
+
+        Reset();
+        var disk=new TranslationCache();
+        using (var s=CachedSession(disk,auto,false,first,word))
+            RequestedOnce(s,first.Text); // one clue is insufficient for shared spellings
+        using (var s=CachedSession(disk,auto,false,first,settings))
+            Check(s.Calls==1 && Remote.Requests.Last().SequenceEqual(new[]{"設定"}),"Close menu neighbour ignored");
+        using (var s=CachedSession(disk,auto,false,first,settings,cn))
+            Check(s.LocalHits==1 && s.Search("設定").Length==0,"Tied evidence should leave the original visible");
+        using (var s=CachedSession(disk,auto,false,settings,word))
+            Check(s.Calls==0 && s.LocalHits==0,"Guesses cannot become language anchors");
+        foreach (var chinese in new[]{"系统设置","打開檔案","已有中文","保存文件","中文測試","检查 API 设置","保存 2"})
+            using (var s=CachedSession(disk,auto,false,first,word with {Text=chinese},last))
+                Check(s.Search(chinese).Length==0 && Remote.Requests.All(batch=>!batch.Contains(chinese)),
+                    "Clear Chinese or mixed text sent as Japanese: "+chinese);
+        using (var s=CachedSession(disk,auto,false,first,Row(Initial,8,"設定"),last))
+            Check(s.Search("設定").Length==0,"Remote text affected an isolated label");
+        using (var s=CachedSession(disk,auto,false,first,word with {Rotation=180},last))
+            Check(s.Search("保存").Length==0,"Different reading directions influenced each other");
+        foreach (int rotation in new[]{90,270})
+        {
+            TextBoxHit Turn(TextBoxHit hit) => hit with {
+                Rotation=rotation, Bounds=new Rectangle(hit.Bounds.Y+90,Initial.Y,20,160)
+            };
+            using var s=CachedSession(disk,auto,false,Turn(first),Turn(word),Turn(last));
+            Check(s.Search("保存").Single().Hit==Turn(word),"Rotated labels missed");
+        }
+        using (var s=CachedSession(disk,auto with {TargetLanguage="ja"},false,first,word,last))
+            Check(s.Calls==0,"Japanese kanji should be skipped when Japanese is the target");
+        using (var s=CachedSession(disk,auto with {Online=false},false,first,word,last))
+            Check(!s.HasCaptions && s.Calls==0,"Kanji detection enabled online translation in offline mode");
+
+        Reset();
+        var same=new TranslationCache();
+        using (var s=CachedSession(same,auto,false,first,settings,last))
+        {
+            Remote.NextReply=new[]{word.Text};
+            Screen.Frame=new[]{first,word,last};
+            Tick(750);
+            Check(s.Calls==2 && Remote.Requests.Last().SequenceEqual(new[]{word.Text}) &&
+                s.Search("設定").Length==0 && s.Search("保存").Length==0,
+                "An unchanged translation left the previous caption in place");
+        }
+        using (var s=CachedSession(same,auto,false,first,word,last))
+            Check(s.LocalHits==3 && s.Calls==0 && s.Search("保存").Length==0,"Shared spelling requested again");
+
+        // One source spelling can need two translations for a third language.
+        Reset();
+        TextBoxHit Right(TextBoxHit hit) => hit with {Bounds=new Rectangle(695,hit.Bounds.Y,80,20)};
+        TextBoxHit Left(TextBoxHit hit) => hit with {Bounds=new Rectangle(350,hit.Bounds.Y,80,20)};
+        var columns=new[]{Left(first),Left(word),Left(last),Right(zh),Right(word),Right(cn)};
+        var english=auto with {TargetLanguage="en"};
+        using (var s=CachedSession(disk,english,false,columns))
+            Check(s.Calls==1 && Remote.Requests.Single().Count(t=>t=="保存")==2 &&
+                s.Search("保存").Select(c=>c.Text).Distinct().Count()==2,"Different sources collapsed across columns");
+        using (var s=CachedSession(disk,english,false,columns.Reverse().ToArray()))
+            Check(s.Calls==0 && s.LocalHits==6 && s.Search("保存").Select(c=>c.Text).Distinct().Count()==2,
+                "Cache confused two different languages for the same text");
+
+        Reset();
+        Remote.DelayNext=true;
+        using (var s=CachedSession(new TranslationCache(),auto,false,first,word,last))
+        {
+            Screen.Frame=new[]{zh,word,cn};
+            Tick(750);
+            Remote.Complete!();
+            Check(s.Calls==1 && !s.HasCaptions,"A delayed Japanese response was painted over Chinese text");
+            Screen.Frame=new[]{first,word,last};
+            Tick(750);
+            Check(s.Calls==1 && s.Search("保存").Length==1,"Late result was requested again");
+        }
+    }
+
     private static void PersistenceDisabled()
     {
         Reset();
@@ -1374,6 +1477,7 @@ internal static class Program
         ReuseAcrossSessions(false);
         LanguagePairs();
         MixedLanguages();
+        KanjiNeighbours();
         PersistenceDisabled();
         ClearPersistentDuringRequest();
         ChangePersistenceDuringRequest(true, false);

@@ -201,6 +201,18 @@ try
             (await cache.LookupAsync(scope,new[]{first},cache.Generation))[first]==batch[first],
             "Clear and reuse after corruption persisted across reopening");
     Check(File.ReadAllText(settingsFile)==marker,"Recovery preserved settings");
+    var sources=new Dictionary<string,string> {
+        ["ja-JP"]=TranslationCache.Scope(online with { Language="ja-JP" }),
+        ["zh-Hans-CN"]=TranslationCache.Scope(online with { Language="zh-Hans-CN" })
+    };
+    var kanji=new SourceLine("保存","ja-JP");
+    using (var cache=new TranslationCache(root))
+        await cache.StoreAsync(scope,new Dictionary<SourceLine,string> { [kanji]="保存" },cache.Generation,sources);
+    using (var cache=new TranslationCache(root))
+    {
+        var hits=await cache.LookupAsync(scope,new[]{kanji,kanji with { Language="zh-Hans-CN" }},cache.Generation,sources);
+        Check(hits.Count==1 && hits[kanji]=="保存","Unchanged Japanese spelling persists only in the Japanese partition");
+    }
     using (var cache = new TranslationCache(root))
     {
         await cache.ClearAsync();

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/MixedText.cs" Link="MixedText.cs"/>
+    <Compile Include="../../src/KanjiContext.cs" Link="KanjiContext.cs"/>
     <Compile Include="../../src/Session.cs" Link="Session.cs"/>
     <Compile Include="../../src/PointerTracker.cs" Link="PointerTracker.cs"/>
     <EmbeddedResource Include="../../src/glossary.tsv" LogicalName="glossary.tsv"/>

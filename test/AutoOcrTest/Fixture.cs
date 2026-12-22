@@ -7,13 +7,14 @@ using System.Windows.Forms;
 
 namespace PingYi;
 
-// Entirely synthetic. The two frames differ only in the Korean status text.
+// Entirely synthetic. Only one Korean status or four Japanese kana labels
+// change between frames. The latter deliberately leaves both 保存 labels intact.
 internal sealed class Fixture : IDisposable
 {
     internal readonly Bitmap Image = new(888,348,PixelFormat.Format32bppRgb);
     internal readonly List<(string Text,Rectangle Bounds)> Labels = new();
 
-    internal Fixture(bool changed = false,int em = 24)
+    internal Fixture(bool changed = false,int em = 24,bool kanji = false)
     {
         using var g = Graphics.FromImage(Image);
         g.Clear(Color.FromArgb(241,245,247));
@@ -37,6 +38,31 @@ internal sealed class Fixture : IDisposable
             var rect = new Rectangle(x-size.Width/2,y-size.Height/2,size.Width,size.Height);
             TextRenderer.DrawText(g,text,face,rect,foreground,background,flags);
             Labels.Add((text,rect));
+        }
+        if (kanji)
+        {
+            (string Left,string? Replacement,string Right)[] rows =
+            {
+                ("プロジェクト","项目文件","项目管理"),
+                ("設定",null,"系统设置"),
+                ("ファイルを開く","打开文件","打开文档"),
+                ("保存",null,"保存"),
+                ("バックアップ","备份文件","自动备份"),
+                ("キャンセル","取消更改","取消操作")
+            };
+            for (int i=0;i<rows.Length;i++)
+            {
+                int y=34+i*56;
+                var fg=i is 0 or 3 ? Color.White : ink;
+                var bg=i switch { 0=>ink, 3=>teal, 5=>pale, _=>Color.White };
+                Panel(bg,new Rectangle(18,y-28,408,56));
+                Panel(bg,new Rectangle(462,y-28,408,56));
+                var (left,replacement,right)=rows[i];
+                if (changed && replacement!=null) Label(replacement,zh,222,y,fg,bg);
+                else Label(left,ja,222,y,fg,bg);
+                Label(right,zh,666,y,fg,bg);
+            }
+            return;
         }
         Panel(ink,new Rectangle(0,0,888,72));
         Label("Cloud Sync",en,132,36,Color.White,ink);

@@ -173,6 +173,22 @@ internal static class Checks
         finally { demo.Close(); }
     }
 
+    static BitmapImage LoadFixture(string name) => new(new Uri(Path.GetFullPath(Path.Combine("build",name+".png"))));
+
+    static Area CenterFixture(BitmapSource image)
+    {
+        var bounds=Forms.Screen.PrimaryScreen!.Bounds;
+        return new Area(bounds.Left+(bounds.Width-image.PixelWidth)/2,bounds.Top+(bounds.Height-image.PixelHeight)/2,
+            image.PixelWidth,image.PixelHeight);
+    }
+
+    static async Task SettleMixed(Session session)
+    {
+        for (int i=0;i<220 && (Get<bool>(session,"reading") || Get<bool>(session,"translating"));i++) await Task.Delay(40);
+        await Task.Delay(120);
+        Assert(!Get<bool>(session,"reading") && !Get<bool>(session,"translating"),"Mixed OCR completed");
+    }
+
     static async Task TestMixedScreen(Settings settings,TcpListener listener)
     {
         var expected=new Dictionary<string,string> {
@@ -190,21 +206,12 @@ internal static class Checks
             var content=JsonSerializer.Serialize(input.Select(s=>expected.GetValueOrDefault(s,"未匹配")));
             return JsonSerializer.Serialize(new { choices=new[]{new{message=new{content}}} });
         }
-        static BitmapImage Load(string name) => new(new Uri(Path.GetFullPath(Path.Combine("build",name+".png"))));
-        var image=Load("auto-mixed");
-        var bounds=Forms.Screen.PrimaryScreen!.Bounds;
-        var area=new Area(bounds.Left+(bounds.Width-image.PixelWidth)/2,bounds.Top+(bounds.Height-image.PixelHeight)/2,
-            image.PixelWidth,image.PixelHeight);
+        var image=LoadFixture("auto-mixed");
+        var area=CenterFixture(image);
         var demo=new DemoSurface(area) {Fixture=image};
         demo.Open();
         var root=Path.Combine(Settings.Root,"mixed-cache");
         var config=settings with { Refresh=0 };
-        async Task Settle(Session session)
-        {
-            for (int i=0;i<220 && (Get<bool>(session,"reading") || Get<bool>(session,"translating"));i++) await Task.Delay(40);
-            await Task.Delay(120);
-            Assert(!Get<bool>(session,"reading") && !Get<bool>(session,"translating"),"Mixed OCR completed");
-        }
         try
         {
             await Task.Delay(180);
@@ -216,7 +223,7 @@ internal static class Checks
                 var reply=RespondLocal(listener,Answer);
                 session.Start();
                 await reply;
-                await Settle(session);
+                await SettleMixed(session);
                 Console.WriteLine("Mixed OCR request "+string.Join(" | ",input));
                 Assert(session.Calls==1 && input.Length==expected.Count && input.ToHashSet().SetEquals(expected.Keys),
                     "Only eight distinct English, Japanese and Korean misses, no Chinese or glossary text");
@@ -228,17 +235,17 @@ internal static class Checks
                     "Duplicate labels at different places, Chinese originals remain uncovered");
                 Snap("auto-overlay",demo,overlay);
                 session.Refresh();
-                await Settle(session);
+                await SettleMixed(session);
                 Assert(session.Calls==1 && !listener.Pending(),"Unchanged mixed frame makes no HTTP requests");
                 expected["저장 완료"]="保存完成";
-                demo.Fixture=Load("auto-changed");
+                demo.Fixture=LoadFixture("auto-changed");
                 demo.InvalidateVisual();
                 await Task.Delay(180);
                 Native.DwmFlush();
                 reply=RespondLocal(listener,Answer);
                 session.Refresh();
                 await reply;
-                await Settle(session);
+                await SettleMixed(session);
                 Assert(session.Calls==2 && input.SequenceEqual(new[]{"저장 완료"}) && session.Search("保存完成").Length==1,
                     "Only the changed Korean label reaches the second request");
             }
@@ -246,7 +253,7 @@ internal static class Checks
             using var reopened=new TranslationCache(root);
             using var next=new Session(area,config,reopened);
             next.Start();
-            await Settle(next);
+            await SettleMixed(next);
             Assert(next.Calls==0 && next.LocalHits==8 && !listener.Pending() && next.Search("保存完成").Length==1,
                 "Mixed screen reopened with eight unique persistent hits and zero requests");
             foreach (string text in new[]{"ファイルを開く","저장 완료","Automatic backup"})
@@ -255,6 +262,90 @@ internal static class Checks
                 var hits=await reopened.LookupAsync(manual,new[]{text},reopened.Generation);
                 Assert(hits.GetValueOrDefault(text)==expected[text],"Mixed cache shared with "+MixedText.Source(text));
             }
+        }
+        finally { demo.Close(); }
+    }
+
+    static async Task TestKanjiContext(Settings settings,TcpListener listener)
+    {
+        var expected=new Dictionary<string,string> {
+            ["プロジェクト"]="项目", ["設定"]="设置", ["ファイルを開く"]="打开文件",
+            ["保存"]="存档", ["バックアップ"]="备份", ["キャンセル"]="取消"
+        };
+        string Answer(string request)
+        {
+            using var doc=JsonDocument.Parse(request);
+            var messages=doc.RootElement.GetProperty("messages");
+            var prompt=messages[0].GetProperty("content").GetString()!;
+            var input=JsonSerializer.Deserialize<string[]>(messages[1].GetProperty("content").GetString()!)!;
+            var kanji=Enumerable.Range(0,input.Length).Where(i=>input[i] is "設定" or "保存").Select(i=>i+1).ToArray();
+            Assert(messages.GetArrayLength()==2 && !prompt.Contains("系统设置") && !prompt.Contains("自动备份") &&
+                input.Length==expected.Count && input.ToHashSet().SetEquals(expected.Keys) &&
+                kanji.Length==2 && prompt.Contains("Japanese kanji at 1-based positions "+string.Join(", ",kanji)),
+                "Only six Japanese labels sent, with positional hints for both kanji labels");
+            var content=JsonSerializer.Serialize(input.Select(s=>expected.GetValueOrDefault(s,"未匹配")));
+            return JsonSerializer.Serialize(new { choices=new[]{new{message=new{content}}} });
+        }
+        var image=LoadFixture("kanji-context");
+        var area=CenterFixture(image);
+        var demo=new DemoSurface(area) {Fixture=image};
+        var root=Path.Combine(Settings.Root,"kanji-cache");
+        var config=settings with { Refresh=0, DynamicRefresh=true, KeepTranslations=true, PersistCache=true };
+        async Task Refresh(Session session,BitmapSource frame)
+        {
+            demo.Fixture=frame;
+            demo.InvalidateVisual();
+            await Task.Delay(180);
+            Native.DwmFlush();
+            session.Refresh();
+            await SettleMixed(session);
+        }
+        bool OnlyJapaneseSide(Session session) =>
+            session.Search("存档") is [{ Hit.Text:"保存" } save] && save.Hit.Bounds.Right<area.Left+area.Width/2 &&
+            session.Search("设置") is [{ Hit.Text:"設定" }];
+
+        demo.Open();
+        try
+        {
+            await Task.Delay(180);
+            Native.DwmFlush();
+            using (var disk=new TranslationCache(root))
+            using (var session=new Session(area,config,disk))
+            {
+                session.Error+=message=>Assert(false,message);
+                var reply=RespondLocal(listener,Answer);
+                session.Start();
+                await reply;
+                await SettleMixed(session);
+                var overlay=Application.Current.Windows.OfType<TranslationWindow>().Single();
+                var labels=Get<IReadOnlyList<Caption>>(overlay,"labels");
+                Assert(session.Calls==1 && !listener.Pending() && labels.Count==expected.Count && OnlyJapaneseSide(session) &&
+                    labels.All(c=>c.Hit.Bounds.Right<area.Left+area.Width/2 && expected.GetValueOrDefault(c.Hit.Text)==c.Text),
+                    "Same 保存 in two columns, only the Japanese column receives overlays in one request");
+                Snap("kanji-overlay",demo,overlay);
+
+                await Refresh(session,LoadFixture("kanji-changed"));
+                var current=Get<IReadOnlyList<TextBoxHit>>(session,"current");
+                Assert(current.Count(h=>h.Text=="保存")==2 && current.Any(h=>h.Text=="設定") &&
+                    !session.HasCaptions && session.Calls==1 && !listener.Pending(),
+                    "Chinese neighbors clear retained translations for unchanged kanji without HTTP");
+                await Refresh(session,image);
+                Assert(OnlyJapaneseSide(session) && session.Calls==1 && !listener.Pending() && session.LocalHits==0,
+                    "Returning Japanese neighbors restore the original translations from memory");
+                Assert(await disk.CountAsync()==expected.Count,"Six Japanese translations persisted");
+            }
+            await Task.Delay(150);
+            using var reopened=new TranslationCache(root);
+            var words=new[]{"設定","保存"};
+            var ja=await reopened.LookupAsync(TranslationCache.Scope(config with {Language="ja-JP"}),words,reopened.Generation);
+            var zh=await reopened.LookupAsync(TranslationCache.Scope(config with {Language="zh-Hans-CN"}),words,reopened.Generation);
+            Assert(words.All(s=>ja.GetValueOrDefault(s)==expected[s]) && zh.Count==0,
+                "Contextual kanji cached only in the Japanese source partition");
+            using var next=new Session(area,config,reopened);
+            next.Start();
+            await SettleMixed(next);
+            Assert(next.Calls==0 && !listener.Pending() && next.LocalHits==expected.Count && OnlyJapaneseSide(next),
+                "Reopened session applies six disk hits only in the Japanese column");
         }
         finally { demo.Close(); }
     }
@@ -354,6 +445,7 @@ internal static class Checks
                 "Panel saves auto mode, previews mixed text locally, and disables swap");
             Snap("auto-panel",panel);
             await TestMixedScreen(Settings.Load(),listener);
+            await TestKanjiContext(Settings.Load(),listener);
             panel.EngineList.SelectedIndex=0;
             panel.Close();
             panel=new MainWindow();

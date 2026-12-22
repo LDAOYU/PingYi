@@ -16,6 +16,10 @@ using var first = new Fixture();
 using var changed = new Fixture(true);
 first.Save("auto-mixed");
 changed.Save("auto-changed");
+using var kanji = new Fixture(kanji:true);
+using var replaced = new Fixture(changed:true,kanji:true);
+kanji.Save("kanji-context");
+replaced.Save("kanji-changed");
 
 static void Check(bool success,string what)
 {
@@ -75,6 +79,23 @@ if (!generate)
         "A Korean status change replaced a stationary label.");
     Check(ReferenceEquals(after,await Read(changed,"Unchanged after edit")) && cache.LastRegions.Count==0,
         "A second static frame triggered another OCR pass.");
+
+    cache=new ScreenCache();
+    var initial=await Read(kanji,"Japanese and Chinese columns");
+    failures.AddRange(Compare(kanji,initial));
+    var updated=await Read(replaced,"Kana labels replaced by Chinese");
+    failures.AddRange(Compare(replaced,updated));
+    int divider=origin.X+kanji.Image.Width/2;
+    Check(cache.LastRegions.Count>0 && cache.LastRegions.All(r=>r.Right<divider),
+        "Changes in the Japanese column triggered OCR of the Chinese column.");
+    var stable=initial.Where(h=>h.Text is "設定" or "保存" || h.Bounds.Left>divider).ToList();
+    Check(stable.Count==8 && stable.All(h=>updated.Any(other=>ReferenceEquals(h,other))),
+        "Changing the kana neighbours replaced a stationary OCR result.");
+    cache=new ScreenCache();
+    failures.AddRange(Compare(replaced,await Read(replaced,"Chinese neighbours, fresh frame")));
+    failures.AddRange(Compare(kanji,await Read(kanji,"Kana neighbours restored")));
+    Check(cache.LastRegions.Count>0 && cache.LastRegions.All(r=>r.Right<divider),
+        "Restoring kana neighbours triggered OCR of the Chinese column.");
 }
 
 if (generate || args.Contains("--stress"))

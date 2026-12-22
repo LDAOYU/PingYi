@@ -59,30 +59,44 @@ internal sealed class TranslationCache : IDisposable
 
     internal Task<int> CountAsync() => Enqueue(() => Load().Count);
 
-    // Mixed mode shares the manual language partitions, but still performs
-    // a single disk lookup and one encrypted write per translation batch.
-    private static string CacheKey(string scope, string text, IReadOnlyDictionary<string,string>? sources)
+    internal async Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation)
     {
-        if (sources is {Count:>0} && sources.TryGetValue(MixedText.Source(text),out var detected)) scope=detected;
-        return Digest(scope+text);
+        var found=await LookupAsync(scope,originals.Select(s=>new SourceLine(s,"")).ToArray(),generation,null)
+            .ConfigureAwait(false);
+        return found.ToDictionary(p=>p.Key.Text,p=>p.Value,StringComparer.Ordinal);
     }
 
-    internal Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation,
-        IReadOnlyDictionary<string,string>? sources = null)
+    internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation) =>
+        StoreAsync(scope,translations.ToDictionary(p=>new SourceLine(p.Key,""),p=>p.Value),generation,null);
+
+    // Use the source resolved for this occurrence, even if the surrounding
+    // screen has since changed. All partitions share a single encrypted write.
+    private static string CacheKey(string scope, SourceLine line, IReadOnlyDictionary<string,string>? sources)
+    {
+        if (sources!=null && sources.TryGetValue(line.Language,out var detected)) scope=detected;
+        return Digest(scope+line.Text);
+    }
+
+    // Some Japanese labels (保存) already have the right Chinese spelling.
+    // Remember the successful answer without writing the original text.
+    private const string Unchanged = "\0";
+
+    internal Task<Dictionary<SourceLine,string>> LookupAsync(string scope, IReadOnlyList<SourceLine> originals, long generation,
+        IReadOnlyDictionary<string,string>? sources)
         => Enqueue(() =>
         {
-            var found = new Dictionary<string,string>(StringComparer.Ordinal);
+            var found = new Dictionary<SourceLine,string>();
             if (generation != Generation) return found;
             var saved = Load();
             if (saved.Count != 0)
                 foreach (var text in originals)
                     if (saved.TryGetValue(CacheKey(scope,text,sources),out var translation))
-                        found[text] = translation;
+                        found[text] = translation==Unchanged ? text.Text : translation;
             return found;
         });
 
-    internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation,
-        IReadOnlyDictionary<string,string>? sources = null)
+    internal Task StoreAsync(string scope, IReadOnlyDictionary<SourceLine,string> translations, long generation,
+        IReadOnlyDictionary<string,string>? sources)
         => Enqueue(() =>
         {
             if (generation != Generation || translations.Count == 0) return false;
@@ -90,12 +104,14 @@ internal sealed class TranslationCache : IDisposable
             Dictionary<string,string>? next = null;
             foreach (var (original,translation) in translations)
             {
-                if (string.IsNullOrWhiteSpace(original) || string.IsNullOrWhiteSpace(translation) ||
-                    original == translation || translation.Length > 650) continue;
+                if (string.IsNullOrWhiteSpace(original.Text) || string.IsNullOrWhiteSpace(translation) ||
+                    translation==Unchanged || translation.Length > 650) continue;
+                if (original.Text==translation && !original.JapaneseKanji) continue;
+                var value=original.Text==translation ? Unchanged : translation;
                 var key = CacheKey(scope,original,sources);
-                if (saved.TryGetValue(key,out var old) && old == translation) continue;
+                if (saved.TryGetValue(key,out var old) && old == value) continue;
                 next ??= new Dictionary<string,string>(saved,StringComparer.Ordinal);
-                next[key] = translation;
+                next[key] = value;
             }
             if (next == null || generation != Generation) return false;
             if (next.Count > MaxEntries) next = Newest(next, MaxEntries * 9/10);

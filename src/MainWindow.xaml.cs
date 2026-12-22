@@ -437,7 +437,7 @@ public partial class MainWindow : Window
         {
             string skip = config.TargetLanguage is "zh-Hans" or "zh-Hant" ? "中文" : "目标语言";
             Privacy.Text = online
-                ? $"本机逐行识别，跳过{skip}。仅发送未命中的文字，在线翻译可能计费。"
+                ? $"本机结合邻近文字判断日语，跳过{skip}。仅发送待译文字，可能计费。"
                 : "离线只翻译英语，中文保持原样。要同时翻译日语和韩语，请选择在线模型。";
             if (!config.PersistCache) Privacy.Text += "本地翻译缓存已关闭。";
             return;

@@ -28,7 +28,7 @@ internal sealed class Session : IDisposable
     private RetainedCaptions retained = new();
     private IReadOnlyList<Caption> latest = Array.Empty<Caption>();
     private bool cleared, editingDisplay, deferredUpdate, waitingForRetry;
-    private readonly Dictionary<string, string> cache = new(StringComparer.Ordinal);
+    private readonly Dictionary<SourceLine,string> cache = new();
     private readonly TranslationCache? storage;
     private readonly string scope;
     private readonly Dictionary<string,string> sourceScopes = new();
@@ -41,7 +41,7 @@ internal sealed class Session : IDisposable
     private readonly Offline engine = new();
     private readonly DispatcherTimer timer = new();
     private IReadOnlyList<TextBoxHit>? current;
-    private List<(TextBoxHit Box, string Key)> items = new();
+    private readonly List<(TextBoxHit Box, SourceLine Key)> items = new();
     private readonly List<Area> originals = new();
     private bool disposed, reading, translating, pending, hiddenForCapture;
     private int translatedCount;
@@ -345,7 +345,7 @@ internal sealed class Session : IDisposable
         finally { lookingUp = false; }
     }
 
-    private async Task StoreTranslationsAsync(Dictionary<string,string> accepted,long preference,long generation)
+    private async Task StoreTranslationsAsync(Dictionary<SourceLine,string> accepted,long preference,long generation)
     {
         try { await storage!.StoreAsync(scope,accepted,generation,sourceScopes); }
         catch (Exception) { StorageError(preference,generation); }
@@ -488,27 +488,31 @@ internal sealed class Session : IDisposable
             if (!ReferenceEquals(current, hits))
             {
                 current = hits;
-                items = new();
+                items.Clear();
                 originals.Clear();
+                bool auto=config.Language==MixedText.Auto;
+                var lines=new List<(TextBoxHit Box,SourceLine Key)>(hits.Count);
                 foreach (var hit in hits)
                 {
-                    string key = Glossary.Normalize(hit.Text);
-                    if (key.Length == 0 || hit.Bounds.Height < (config.EnhanceSmallText ? 4 : 6)) continue;
+                    string text = Glossary.Normalize(hit.Text);
+                    if (text.Length == 0 || hit.Bounds.Height < (config.EnhanceSmallText ? 4 : 6)) continue;
+                    lines.Add((hit,new SourceLine(text,auto ? MixedText.Source(text) : config.Language)));
+                }
+                if (auto && config.Online) KanjiContext.Resolve(lines);
+                foreach (var (hit,key) in lines)
+                {
+                    // An unchanged label can switch language as its neighbours
+                    // change. Check every position before consulting either cache.
+                    if (auto && MixedText.Skip(key.Language,config.TargetLanguage,config.Online))
+                    {
+                        if (key.Language.Length>0) originals.Add(hit.Bounds);
+                        continue;
+                    }
                     if (!cache.ContainsKey(key))
                     {
-                        bool english = config.EnglishSource;
-                        if (config.Language == MixedText.Auto)
-                        {
-                            string source = MixedText.Source(key);
-                            if (MixedText.Skip(source,config.TargetLanguage,config.Online))
-                            {
-                                if (source.Length>0) originals.Add(hit.Bounds);
-                                continue;
-                            }
-                            english = source=="en-US";
-                        }
-                        if (english && config.TargetLanguage=="zh-Hans" && Glossary.Lookup(key, out var value)) cache[key] = value;
-                        else if (!Glossary.Eligible(key, english)) continue;
+                        bool english = auto ? key.Language=="en-US" : config.EnglishSource;
+                        if (english && config.TargetLanguage=="zh-Hans" && Glossary.Lookup(key.Text, out var value)) cache[key] = value;
+                        else if (!Glossary.Eligible(key.Text, english)) continue;
                     }
                     items.Add((hit, key));
                 }
@@ -543,8 +547,14 @@ internal sealed class Session : IDisposable
         if (editingDisplay) { deferredUpdate = true; return; }
         var labels = new List<Caption>();
         foreach (var (box, key) in items)
-            if (cache.TryGetValue(key, out string? text) && text.Length > 0 && text != key)
-                labels.Add(new Caption(box, text, config.TargetLanguage));
+        {
+            if (!cache.TryGetValue(key, out string? text) || text.Length==0) continue;
+            if (text!=key.Text) labels.Add(new Caption(box,text,config.TargetLanguage));
+            // 保存 can already be correct in Chinese. Reveal it even if the
+            // previous frame left a pinned translation at this position.
+            else if (config.Language==MixedText.Auto && key.JapaneseKanji && !originals.Contains(box.Bounds))
+                originals.Add(box.Bounds);
+        }
         if (tracker != null)
         {
             if (aiming || draft == null) return;
@@ -615,13 +625,13 @@ internal sealed class Session : IDisposable
     private async void Translate()
     {
         if (disposed || Paused || translating || waitingForRetry) return;
-        var work = new List<string>();
+        var work = new List<SourceLine>();
         int chars = 0;
         foreach (var key in items.Select(i => i.Key).Distinct())
         {
             if (cache.ContainsKey(key)) continue;
             work.Add(key);
-            chars += key.Length;
+            chars += key.Text.Length;
             if (work.Count >= (config.Online ? 28 : 48) || chars >= 2800) break;
         }
         if (work.Count == 0) return;
@@ -635,8 +645,8 @@ internal sealed class Session : IDisposable
         {
             if (config.Online) Calls++;
             string[] results = config.Online
-                ? await Remote.TranslateAsync(config, work.ToArray(), request!.Token)
-                : await engine.TranslateAsync(work.ToArray(), stop.Token);
+                ? await Remote.TranslateAsync(config, work, request!.Token)
+                : await engine.TranslateAsync(work.Select(k=>k.Text).ToArray(), stop.Token);
             if (disposed) return;
             request?.Token.ThrowIfCancellationRequested();
             if (cache.Count >= 16000)
@@ -644,16 +654,20 @@ internal sealed class Session : IDisposable
                 var active = items.Select(i => i.Key).ToHashSet();
                 foreach (var k in cache.Keys.Where(k => !active.Contains(k)).Take(5000).ToList()) cache.Remove(k);
             }
-            var accepted = new Dictionary<string,string>(StringComparer.Ordinal);
+            var accepted = new Dictionary<SourceLine,string>();
             bool save = UseStorage && preference == preferenceVersion && generation == storage!.Generation;
             for (int i = 0; i < work.Count; i++)
             {
                 var translated = (results[i] ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
                 // A compact CJK label can expand to several Latin words. Keep
                 // the original limit for the bundled English → Chinese pair.
-                int limit = config.EnglishToSimplified ? Math.Max(24, work[i].Length * 2) : Math.Max(48, work[i].Length * 6);
+                int length=work[i].Text.Length;
+                int limit = config.EnglishToSimplified ? Math.Max(24, length * 2) : Math.Max(48, length * 6);
                 cache[work[i]] = translated.Length > limit ? "" : translated;
-                if (save && cache[work[i]].Length > 0 && translated != work[i]) accepted[work[i]] = translated;
+                if (save && cache[work[i]].Length > 0 && (translated != work[i].Text ||
+                    (config.Language==MixedText.Auto && config.TargetLanguage is "zh-Hans" or "zh-Hant" &&
+                        work[i].JapaneseKanji)))
+                    accepted[work[i]] = translated;
             }
             if (accepted.Count != 0) _ = StoreTranslationsAsync(accepted,preference,generation);
         }

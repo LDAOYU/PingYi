@@ -69,7 +69,7 @@ namespace PingYi
         public int Style => 0;
     }
 
-    internal sealed record TextBoxHit(Rectangle Bounds, string Text);
+    internal sealed record TextBoxHit(Rectangle Bounds, string Text, int Rotation = 0);
     internal sealed record Caption(TextBoxHit Hit, string Text, string TargetLanguage = "zh-Hans");
 
     internal sealed class TranslationWindow
@@ -219,30 +219,30 @@ namespace PingYi
             Entries.Clear();
         }
 
-        internal Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation,
+        internal Task<Dictionary<SourceLine,string>> LookupAsync(string scope, IReadOnlyList<SourceLine> originals, long generation,
             IReadOnlyDictionary<string,string> sources)
         {
             Reads++;
             if (FailLookup)
-                return Task.FromException<Dictionary<string,string>>(new IOException("Simulated cache read failure"));
-            var result = new Dictionary<string,string>(StringComparer.Ordinal);
+                return Task.FromException<Dictionary<SourceLine,string>>(new IOException("Simulated cache read failure"));
+            var result = new Dictionary<SourceLine,string>();
             if (generation == Generation)
                 foreach (var original in originals)
-                    if (Entries.TryGetValue((sources.GetValueOrDefault(MixedText.Source(original),scope),original), out var value)) result[original] = value;
+                    if (Entries.TryGetValue((sources.GetValueOrDefault(original.Language,scope),original.Text), out var value)) result[original] = value;
             if (!DelayLookup) return Task.FromResult(result);
             DelayLookup = false;
-            var pending = new TaskCompletionSource<Dictionary<string,string>>();
+            var pending = new TaskCompletionSource<Dictionary<SourceLine,string>>();
             CompleteLookup = () => pending.SetResult(result);
             return pending.Task;
         }
 
-        internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation,
+        internal Task StoreAsync(string scope, IReadOnlyDictionary<SourceLine,string> translations, long generation,
             IReadOnlyDictionary<string,string> sources)
         {
             Writes++;
             if (FailStore) return Task.FromException(new IOException("Simulated cache write failure"));
             if (generation == Generation)
-                foreach (var (key,value) in translations) Entries[(sources.GetValueOrDefault(MixedText.Source(key),scope),key)] = value;
+                foreach (var (key,value) in translations) Entries[(sources.GetValueOrDefault(key.Language,scope),key.Text)] = value;
             return Task.CompletedTask;
         }
     }
@@ -256,6 +256,8 @@ namespace PingYi
         public static string[]? NextReply;
         public static CancellationToken PendingToken;
         public static Action? Complete;
+        public static Task<string[]> TranslateAsync(Settings config, IReadOnlyList<SourceLine> work, CancellationToken token)
+            => TranslateAsync(config, work.Select(k=>k.Text).ToArray(), token);
         public static Task<string[]> TranslateAsync(Settings config, string[] lines, CancellationToken token)
         {
             Requests.Add(lines);
