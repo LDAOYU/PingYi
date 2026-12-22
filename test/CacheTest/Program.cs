@@ -18,7 +18,6 @@ var root = Path.Combine(Path.GetTempPath(),"PingYi.CacheTest-"+id.ToString("N"))
 Settings.Root = root;
 var file = Path.Combine(root,"translation-cache.dat");
 var settingsFile = Path.Combine(root,"settings.json");
-const string marker = """{"fixture":"untouched"}""";
 const string keyA = "synthetic-only-alpha", keyB = "synthetic-only-beta";
 const string first = "The paper boat is drifting downstream.";
 const string second = "Please close the amber window.";
@@ -31,8 +30,13 @@ var online = new Settings
 };
 string scope = TranslationCache.Scope(online);
 string alternate = TranslationCache.Scope(online with {ApiKey=keyB,Endpoint="https://provider.invalid/v1/chat/completions"});
+var multilingual = online with {Language="zh-CN",TargetLanguage="ja"};
 string[] others =
 {
+    TranslationCache.Scope(online with {TargetLanguage="zh-Hant"}),
+    TranslationCache.Scope(online with {TargetLanguage="ja"}),
+    TranslationCache.Scope(multilingual),
+    TranslationCache.Scope(multilingual with {TargetLanguage="en"}),
     TranslationCache.Scope(online with {Language="fr-FR"}),
     TranslationCache.Scope(online with {Model="second-model"}),
     TranslationCache.Scope(online with {Endpoint="https://other.invalid/v1"}),
@@ -44,6 +48,54 @@ static void Check(bool ok,string name)
 {
     if (!ok) throw new Exception("FAIL "+name);
     Console.WriteLine("PASS "+name);
+}
+
+string VerifySettings()
+{
+    // 1.8 stored the endpoint, model and optional encrypted key but no engine
+    // or output language. A saved key alone must not imply online consent.
+    string encrypted = Convert.ToBase64String(ProtectedData.Protect(
+        Encoding.UTF8.GetBytes(keyA),null,DataProtectionScope.CurrentUser));
+    File.WriteAllText(settingsFile,JsonSerializer.Serialize(new
+    {
+        online.Endpoint, online.Custom, online.Model, Language="fr-FR",
+        SavedOrigin=online.Endpoint, SavedKey=encrypted
+    }));
+    var legacy = Settings.Load();
+    Check(!legacy.Online && legacy.TargetLanguage=="zh-Hans" && legacy.Language=="fr-FR" &&
+        legacy.Model==online.Model && legacy.ApiKey==keyA,"Legacy profile defaults to offline Simplified Chinese without losing the saved model or key");
+
+    File.WriteAllText(settingsFile,JsonSerializer.Serialize(legacy with {Online=true,TargetLanguage="unknown-target"}));
+    var repaired = Settings.Load();
+    Check(repaired.TargetLanguage=="zh-Hans" && repaired.Online && repaired.Model==online.Model &&
+        repaired.ApiKey==keyA,"Unknown target resets only the output language");
+
+    (repaired with {TargetLanguage="ko",ApiKey=keyB}).Save(false);
+    var sessionOnly = Settings.Load();
+    string raw = File.ReadAllText(settingsFile);
+    Check(sessionOnly.Online && sessionOnly.TargetLanguage=="ko" && sessionOnly.Language=="fr-FR" &&
+        sessionOnly.Model==online.Model && sessionOnly.ApiKey=="" && sessionOnly.SavedKey=="" &&
+        sessionOnly.SavedOrigin=="" && !raw.Contains(keyB) && !raw.Contains("\"ApiKey\""),
+        "Online selection survives opting out of key storage without restoring a prior key");
+
+    (online with {TargetLanguage="zh-TW"}).Save(false);
+    var traditional = Settings.Load();
+    Check(traditional.TargetLanguage=="zh-Hant" && !traditional.EnglishToSimplified,
+        "Traditional Chinese locale keeps its script and bypasses the Simplified Chinese glossary");
+    var targets = TranslationLanguage.Choices;
+    Check(targets.All(t=>TranslationLanguage.Match(t.Tag)==t) &&
+        targets.Select(t=>TranslationCache.Scope(online with {TargetLanguage=t.Tag})).Distinct().Count()==targets.Length,
+        "Every advertised target maps back to itself and has its own cache scope");
+
+    (online with {Online=false}).Save(true);
+    var offline = Settings.Load();
+    Check(!offline.Online && offline.Language=="en-US" && offline.TargetLanguage=="zh-Hans" &&
+        offline.ApiKey==keyA && offline.Model==online.Model,"Switching back to offline preserves provider settings");
+
+    multilingual.Save(true);
+    raw = File.ReadAllText(settingsFile);
+    Check(!raw.Contains(keyA) && !raw.Contains("\"ApiKey\""),"Remembered mode writes no plaintext API key");
+    return raw;
 }
 
 async Task Verify(TranslationCache cache)
@@ -62,7 +114,11 @@ async Task Verify(TranslationCache cache)
 
 if (reader)
 {
-    Check(File.ReadAllText(settingsFile)==marker && File.Exists(file),"Child reopened the synthetic profile");
+    var restored = Settings.Load();
+    Check(File.Exists(file) && restored.Online && restored.Custom && restored.Model==multilingual.Model &&
+        restored.Endpoint==multilingual.Endpoint && restored.ApiKey==keyA && restored.Language==multilingual.Language &&
+        restored.TargetLanguage==multilingual.TargetLanguage && TranslationCache.Scope(restored)==TranslationCache.Scope(multilingual),
+        "New process restores online model, credentials, languages and corresponding cache scope");
     using var reopened = new TranslationCache(root);
     await Verify(reopened);
     return;
@@ -72,8 +128,12 @@ if (Directory.Exists(root)) throw new IOException("Test directory collision.");
 Directory.CreateDirectory(root);
 try
 {
-    File.WriteAllText(settingsFile,marker);
-    Check(others.Append(scope).Distinct().Count()==others.Length+1,"Language, model, provider, path and offline isolation");
+    string marker = VerifySettings();
+    // Golden scopes from v1.8.0 for the synthetic online and offline settings.
+    Check(scope=="ALmGSlvBdo7nFlinMPlx9BMQKGpzQueP3RCk3uS/upI=" &&
+        TranslationCache.Scope(online with {Online=false})=="iKFW+Fod0TOruSa6yXWF9u0BM0D0H1fk4W/qxP4d254=",
+        "Existing v1 Simplified Chinese cache entries remain addressable");
+    Check(others.Append(scope).Distinct().Count()==others.Length+1,"Source, target, model, provider, path and offline isolation");
     Check(scope==alternate && scope==TranslationCache.Scope(online with {ApiKey=keyB}) &&
         !scope.Contains(keyA) && !scope.Contains(keyB),"API key independent scope");
     Task[] pending;

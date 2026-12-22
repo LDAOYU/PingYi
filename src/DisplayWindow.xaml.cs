@@ -11,7 +11,7 @@ public partial class DisplayWindow : Window
 {
     private readonly Settings initial;
     private readonly TranslationCache cache;
-    private readonly Sample sample = new();
+    private readonly Sample sample;
     private bool synchronizing;
     private bool confirmingClear;
     private int cacheRevision;
@@ -22,6 +22,8 @@ public partial class DisplayWindow : Window
     {
         initial = settings;
         this.cache = cache;
+        sample = new Sample(TranslationLanguage.Match(settings.Language) ?? TranslationLanguage.Match("en")!,
+            TranslationLanguage.Match(settings.TargetLanguage)!);
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Preview.Child = sample;
@@ -188,7 +190,7 @@ public partial class DisplayWindow : Window
         DialogResult = true;
     }
 
-    private sealed class Sample : FrameworkElement
+    private sealed class Sample(TranslationLanguage source, TranslationLanguage target) : FrameworkElement
     {
         internal int Percent = 100;
 
@@ -196,7 +198,8 @@ public partial class DisplayWindow : Window
         {
             if (ActualWidth <= 0 || ActualHeight <= 0) return;
             dc.PushClip(new RectangleGeometry(new Rect(RenderSize), 8, 8));
-            CaptionPainter.DrawSample(dc, ActualWidth, ActualHeight, Percent);
+            CaptionPainter.DrawSample(dc, ActualWidth, ActualHeight, Percent,
+                source.Tag,source.NewProject,source.OpenFile,target.Tag,target.NewProject,target.OpenFile);
             dc.Pop();
         }
     }

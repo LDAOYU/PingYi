@@ -39,6 +39,9 @@ internal static class Program
     }
     static async Task TestApi()
     {
+        Check(Glossary.Eligible("OK",true) && Glossary.Eligible("FILE",true) &&
+            Glossary.Eligible("上一步",false) && !Glossary.Eligible("api key: secret",true) &&
+            !Glossary.Eligible("test@example.com",false), "Short menu labels allowed, sensitive text excluded");
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var config = new Settings{ Endpoint = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port + "/v1", Model="test", ApiKey="test-only" };
@@ -58,6 +61,8 @@ internal static class Program
         var buf=new char[len];
         await reader.ReadBlockAsync(buf.AsMemory());
         var body=JsonDocument.Parse(new string(buf)).RootElement;
+        Check(body.GetProperty("messages")[0].GetProperty("content").GetString()!.Contains("from English to concise Simplified Chinese (zh-Hans)"),
+            "Default API translation direction");
         Check(auth && body.GetProperty("messages")[1].GetProperty("content").GetString()=="[\"Hello\",\"World\"]", "API request and auth");
         var resp=JsonSerializer.Serialize(new {choices = new[]{new { message = new {content="[\u0022你好\u0022,\u0022世界\u0022]"}}}});
         await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {resp.Length}\r\nConnection: close\r\n\r\n"+resp));

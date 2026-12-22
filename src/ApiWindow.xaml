@@ -70,7 +70,7 @@
    <TextBlock x:Name="Info" Foreground="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" LineHeight="19" Margin="0,6,0,0"
               AutomationProperties.LiveSetting="Polite" Text="填好地址和密钥后可获取模型列表，也可以直接填写模型名称。"/>
    <Border Background="#E7F2F0" CornerRadius="8" Padding="12,10" Margin="0,14,0,18">
-    <TextBlock Foreground="#2F635E" FontSize="12" TextWrapping="Wrap" LineHeight="19" Text="测试会发送一句示例英文，可能产生少量费用。在线翻译只发送未命中词典和缓存的原文。可在译文设置中管理本地缓存。"/>
+    <TextBlock x:Name="ApiHint" Foreground="#2F635E" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
    </Border>
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>

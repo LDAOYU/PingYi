@@ -32,6 +32,7 @@ internal static class Program
         TranslationWindow.Reset();
         Remote.Requests.Clear();
         Remote.Complete = null;
+        Remote.NextReply = null;
         Remote.DelayNext = Remote.FailNext = Remote.BlankNext = false;
     }
 
@@ -1058,6 +1059,66 @@ internal static class Program
         }
     }
 
+    private static void LanguagePairs()
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var defaults = new Settings(200) { Language = "en-GB" };
+        var file = Row(Initial, 0, "File");
+        var ok = Row(Initial, 1, "OK");
+        using (var s = CachedSession(storage, defaults, false, file, ok))
+        {
+            Counts(1, 0);
+            CaptionsAt((file, "文件"), (ok, "确定"));
+        }
+
+        var traditional = defaults with { TargetLanguage = "zh-Hant" };
+        Remote.NextReply = new[] { "檔案", "確定" };
+        using (var s = CachedSession(storage, traditional, false, file, ok))
+        {
+            Counts(1, 1);
+            RequestedOnce(s, "File", "OK");
+            Check(View.Labels.SequenceEqual(new[] { new Caption(file,"檔案","zh-Hant"), new Caption(ok,"確定","zh-Hant") }),
+                "English glossary leaked into a different Chinese script or lost the caption language");
+        }
+        var japanese = defaults with { TargetLanguage = "ja" };
+        Remote.NextReply = new[] { "ファイル" };
+        using (var s = CachedSession(storage, japanese, true, file))
+        {
+            Counts(1, 2);
+            Check(s.LocalHits == 0 && View.Labels.Single() == new Caption(file,"ファイル","ja"),
+                "the same source in a new target language reused the old caption");
+        }
+        using (var s = CachedSession(storage, traditional, true, file))
+        {
+            Counts(1, 2);
+            Check(s.LocalHits == 1 && View.Labels.Single() == new Caption(file,"檔案","zh-Hant"),
+                "returning to a target language did not restore the right cached caption");
+        }
+        // French 'file' means queue, not a computer file.
+        Remote.NextReply = new[] { "队列" };
+        using (var s = CachedSession(storage, defaults with { Language = "fr-FR" }, false, file))
+        {
+            Counts(1, 3);
+            CaptionsAt((file, "队列"));
+            Check(Screen.LastLanguage == "fr-FR", "OCR used the wrong source language");
+        }
+        var chinese = defaults with { Language = "zh-Hans-CN", TargetLanguage = "en" };
+        var label = Row(Initial, 0, "恢复出厂设置");
+        const string expanded = "Restore factory default settings";
+        Remote.NextReply = new[] { expanded };
+        using (var s = CachedSession(storage, chinese, false, label))
+        {
+            Counts(1, 4);
+            Check(Screen.LastLanguage == chinese.Language && s.Search("factory").Single() == new Caption(label,expanded,"en"),
+                "a longer English translation was dropped or used the wrong language");
+        }
+        using var reopened = CachedSession(storage, chinese, true, label);
+        Counts(1, 4);
+        Check(reopened.LocalHits == 1 && View.Labels.Single() == new Caption(label,expanded,"en"),
+            "a longer translation was not saved or failed to reopen");
+    }
+
     private static void PersistenceDisabled()
     {
         Reset();
@@ -1265,6 +1326,7 @@ internal static class Program
         NewFrameDuringRequest();
         ReuseAcrossSessions(true);
         ReuseAcrossSessions(false);
+        LanguagePairs();
         PersistenceDisabled();
         ClearPersistentDuringRequest();
         ChangePersistenceDuringRequest(true, false);

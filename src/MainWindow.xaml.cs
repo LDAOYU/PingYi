@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private readonly System.Drawing.Icon icon;
     private nint hwnd;
     private bool closing, starting, dialog;
+    private bool updatingPair, showTranslation = true;
     private int generation;
     private Session? session;
     private RetainedCaptions? carried;
@@ -40,20 +41,33 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         MaxHeight = Math.Max(400,SystemParameters.WorkArea.Height - 20);
-        foreach (var (tag,name) in ScreenReader.Languages())
+        var installed = ScreenReader.Languages();
+        foreach (var (tag,name) in installed)
         {
-            if (tag.StartsWith("zh", StringComparison.OrdinalIgnoreCase)) continue;
             tags.Add(tag);
-            var display = tag.StartsWith("en",StringComparison.OrdinalIgnoreCase) ? "英语" : name;
-            LanguageList.Items.Add(display + "  →  简体中文");
+            var language = TranslationLanguage.Match(tag);
+            bool variants = language != null && installed.Count(l => TranslationLanguage.Match(l.Tag) == language) > 1;
+            LanguageList.Items.Add(variants ? $"{language!.Name} · {tag}" : language?.Name ?? name);
         }
-        LanguageList.SelectedIndex = tags.Count == 0 ? -1 : Math.Max(0, tags.IndexOf(config.Language));
-        LanguageList.SelectionChanged += (_,_) => UpdatePrivacy();
+        foreach (var target in TranslationLanguage.Choices) TargetList.Items.Add(target.Name);
+        TargetList.SelectedIndex = Array.FindIndex(TranslationLanguage.Choices,t => t.Tag == config.TargetLanguage);
+        int original = tags.FindIndex(tag => tag.Equals(config.Language,StringComparison.OrdinalIgnoreCase));
+        if (original < 0 && TranslationLanguage.Match(config.Language) is { } saved)
+            original = tags.FindIndex(tag => TranslationLanguage.Match(tag) == saved);
+        LanguageList.SelectedIndex = tags.Count == 0 ? -1 : Math.Max(0, original);
         IntervalList.SelectedIndex = Math.Clamp(config.Refresh,0,3);
         StyleList.SelectedIndex = Math.Clamp(config.Style,0,2);
+        EngineList.SelectedIndex = config.Online ? 1 : 0;
+        ReadForm();
         UpdateConfigLabels();
-        EngineList.SelectedIndex = 0;
+        UpdateDemo();
         UpdatePrivacy();
+        // Bind after loading all fields so startup cannot overwrite the saved mode.
+        LanguageList.SelectionChanged += PreferenceChanged;
+        TargetList.SelectionChanged += PreferenceChanged;
+        EngineList.SelectionChanged += PreferenceChanged;
+        IntervalList.SelectionChanged += PreferenceChanged;
+        StyleList.SelectionChanged += PreferenceChanged;
 
         icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application;
         menu = new Forms.ContextMenuStrip();
@@ -101,10 +115,11 @@ public partial class MainWindow : Window
         hwnd = new WindowInteropHelper(this).Handle;
         keys = new Hotkeys(hwnd, Run);
         keys.Register(config.Shortcuts);
-        keys.Bind(this,(HotAction.Language, LanguageList), (HotAction.Engine, EngineList),
+        keys.Bind(this,(HotAction.Language, LanguageList), (HotAction.TargetLanguage,TargetList),
+            (HotAction.SwapLanguages,SwapButton),(HotAction.Engine, EngineList),
             (HotAction.Interval,IntervalList), (HotAction.Background,StyleList));
         ShowKeys();
-        if (tags.Count == 0) Tell("未找到外语 OCR。请在 Windows 语言选项里安装英语的文字识别功能。");
+        if (tags.Count == 0) Tell("未找到 OCR。请在 Windows 语言选项里安装原文语言的文字识别功能。");
     }
 
     private void ShowKeys()
@@ -126,10 +141,11 @@ public partial class MainWindow : Window
             : "可在快捷键设置中绑定“重新定位翻译”";
         foreach (var (action, item) in commands)
             if (item is Forms.ToolStripMenuItem entry) entry.ShortcutKeyDisplayString = Label(action);
-        foreach (var (list, action) in new[] {(LanguageList,HotAction.Language),(EngineList,HotAction.Engine),
+        foreach (var (list, action) in new[] {(LanguageList,HotAction.Language),(TargetList,HotAction.TargetLanguage),
             (IntervalList,HotAction.Interval),(StyleList,HotAction.Background)})
             list.ToolTip = (Hotkeys.Actions.First(x=>x.Action==action).Name+"  "+Label(action)).TrimEnd();
-        foreach (var (btn,action) in new[] {(DisplayButton, HotAction.DisplayOptions), (KeysButton, HotAction.Keys), (ApiButton,HotAction.ApiOptions), (PickButton,HotAction.Pick),
+        UpdateEngineTip();
+        foreach (var (btn,action) in new[] {(SwapButton, HotAction.SwapLanguages),(DisplayButton, HotAction.DisplayOptions), (KeysButton, HotAction.Keys), (ApiButton,HotAction.ApiOptions), (PickButton,HotAction.Pick),
             (FullButton,HotAction.Full), (QuitButton,HotAction.Quit), (SettingsButton,HotAction.PointerOptions), (PointerButton,HotAction.Pointer)})
         {
             btn.ToolTip = Hotkeys.Actions.First(x=>x.Action==action).Name+"  "+Label(action);
@@ -277,7 +293,7 @@ public partial class MainWindow : Window
             (config.PointerAutoMove ? $"停稳 {config.PointerDwellMs/1000d:0.0} 秒" : "手动移框");
         PointerSummary.ToolTip = $"防抖半径 {config.PointerRadius} 像素，翻译后可在框内自由移动";
         KeepHint.Visibility = config.KeepTranslations ? Visibility.Visible : Visibility.Collapsed;
-        RefreshTitle.Text = config.DynamicRefresh ? "框选与全屏刷新 · 动态识别" : "框选与全屏刷新";
+        RefreshTitle.Text = config.DynamicRefresh ? "框选与全屏 · 动态刷新" : "框选与全屏刷新";
         DisplayButton.Foreground = Native.Ink(config.KeepTranslations ? "#007D70" : "#425661");
     }
 
@@ -353,38 +369,110 @@ public partial class MainWindow : Window
         }
         finally { dialog = false; }
     }
-    private void EngineChanged(object sender, SelectionChangedEventArgs e) => UpdatePrivacy();
+    private void PreferenceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (updatingPair || closing || dialog) return;
+        SavePanel();
+    }
+
+    private void SavePanel()
+    {
+        ReadForm();
+        UpdateDemo();
+        UpdatePrivacy();
+        try { config.SavePreferences(); Tell(keys?.Warning ?? ""); }
+        catch { Tell("无法写入本地设置，下次启动需重新选择。"); }
+    }
+
+    private void SwapLanguages(object sender, RoutedEventArgs e)
+    {
+        if (LanguageList.SelectedIndex < 0) return;
+        var source = TranslationLanguage.Match(config.Language);
+        if (source == null) { Tell("当前原文语言还不能作为译文语言。"); return; }
+        var target = TranslationLanguage.Choices[TargetList.SelectedIndex];
+        int index = tags.FindIndex(tag => TranslationLanguage.Match(tag) == target);
+        if (index < 0)
+        {
+            Tell($"互换前请在 Windows 语言选项中安装{target.Name}的文字识别功能，再重启屏译。");
+            return;
+        }
+        updatingPair = true;
+        try
+        {
+            LanguageList.SelectedIndex = index;
+            TargetList.SelectedIndex = Array.IndexOf(TranslationLanguage.Choices,source);
+        }
+        finally { updatingPair = false; }
+        SavePanel();
+    }
+
+    private string? LanguageProblem()
+    {
+        if (tags.Count == 0) return "请先安装 Windows 原文语言的文字识别功能。";
+        if (TranslationLanguage.Match(config.Language)?.Tag == config.TargetLanguage)
+            return "原文和译文语言相同，请选择不同的语言。";
+        if (!config.Online && !config.EnglishToSimplified)
+            return "离线仅支持英语译为简体中文。当前语言组合请选择在线模型。";
+        return null;
+    }
+
     private void UpdatePrivacy()
     {
-        if (Privacy == null) return;
-        bool online = EngineList.SelectedIndex == 1;
+        bool online = config.Online;
+        EngineTitle.Text = online ? "翻译引擎 · 在线" : "翻译引擎";
+        UpdateEngineTip();
         PrivacyIcon.Text = online ? "\uE774" : "\uE72E";
         PrivacyIcon.Foreground = online ? Native.Ink("#AB6518") : Native.Ink("#007D70");
+        if (LanguageProblem() is { } problem) { Privacy.Text = problem; return; }
+        if (online)
+        {
+            try { Remote.Validate(config); }
+            catch (InvalidOperationException ex) { Privacy.Text = "已选在线翻译。" + ex.Message; return; }
+        }
         Privacy.Text = (online
-            ? "未命中词典和缓存的文字会发送至所选接口，可能产生费用。"
-            : "截图和文字均在本机处理。") +
-            (config.PersistCache ? "译文加密缓存在本机，可在译文设置中关闭或清空。" : "本地翻译缓存已关闭。");
+            ? "仅向所选接口发送待译文字，可能计费。"
+            : "离线英译中，截图和文字均在本机处理。") +
+            (config.PersistCache ? "译文加密保存在本机，可在译文设置中清空。" : "本地翻译缓存已关闭。");
+    }
+
+    private void UpdateEngineTip()
+    {
+        string model = config.Online ? config.Model + "\n" : "";
+        EngineList.ToolTip = (model + "切换翻译引擎  " + keys?.Label(HotAction.Engine)).TrimEnd();
     }
 
     private void DemoToggle(object sender, RoutedEventArgs e)
     {
-        bool zh = sender == Chinese;
-        New.Text = zh ? "新建项目" : "New Project";
-        Open.Text = zh ? "打开文件" : "Open File";
-        Save.Text = zh ? "另存为" : "Save As";
-        foreach (var b in new[]{Original,Chinese})
+        showTranslation = sender == Translated;
+        UpdateDemo();
+    }
+    private void UpdateDemo()
+    {
+        var source = TranslationLanguage.Match(config.Language) ?? TranslationLanguage.Match("en")!;
+        var language = showTranslation ? TranslationLanguage.Choices[TargetList.SelectedIndex] : source;
+        NewButton.Tag = source.NewProject;
+        OpenButton.Tag = source.OpenFile;
+        SaveButton.Tag = source.SaveAs;
+        New.Text = language.NewProject;
+        Open.Text = language.OpenFile;
+        Save.Text = language.SaveAs;
+        var face = CaptionPainter.FontFor(language.Tag).FontFamily;
+        New.FontFamily = Open.FontFamily = Save.FontFamily = face;
+        foreach (var b in new[]{Original,Translated})
         {
-            b.Background = b == sender ? Native.Ink("#8CEFD6") : Brushes.Transparent;
-            b.Foreground = Native.Ink(b == sender ? "#073B33" : "#BDCFD7");
-            b.FontWeight = b == sender ? FontWeights.SemiBold : FontWeights.Normal;
+            bool selected = (b == Translated) == showTranslation;
+            b.Background = selected ? Native.Ink("#8CEFD6") : Brushes.Transparent;
+            b.Foreground = Native.Ink(selected ? "#073B33" : "#BDCFD7");
+            b.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
         }
-        DemoText.Text = zh ? "点击译文试试，鼠标会点到下方的原按钮" : "切到译文后，原来的按钮仍可点击";
+        DemoText.Text = showTranslation ? "点击译文试试，鼠标会点到下方的原按钮" : "切到译文后，原来的按钮仍可点击";
     }
     private void DemoClick(object sender, RoutedEventArgs e) => DemoText.Text = $"已点中原按钮「{((Button)sender).Tag}」";
     private void OpenConfig(object sender, RoutedEventArgs e) => Configure();
     private void ReadForm()
     {
         if (LanguageList.SelectedIndex >= 0) config.Language = tags[LanguageList.SelectedIndex];
+        config.TargetLanguage = TranslationLanguage.Choices[TargetList.SelectedIndex].Tag;
         config.Style = StyleList.SelectedIndex;
         config.Refresh = IntervalList.SelectedIndex;
         config.Online = EngineList.SelectedIndex == 1;
@@ -413,12 +501,11 @@ public partial class MainWindow : Window
     {
         if (starting || closing || picker != null || dialog) return;
         long downAt = Environment.TickCount64;
-        if (tags.Count == 0) { ReturnHome(); Tell("请先安装 Windows 英语 OCR 语言包。"); return; }
         ReadForm();
-        if (!config.Online && !config.Language.StartsWith("en",StringComparison.OrdinalIgnoreCase))
+        if (LanguageProblem() is { } problem)
         {
             ReturnHome();
-            Tell("本地模型支持英语。其他识别语言请选用在线翻译引擎。");
+            Tell(problem);
             return;
         }
         if (config.Online)
@@ -426,7 +513,7 @@ public partial class MainWindow : Window
             try { Remote.Validate(config); }
             catch { ReturnHome(); if (!Configure()) return; }
         }
-        try { config.Save(config.SavedKey.Length > 0); }
+        try { config.SavePreferences(); }
         catch { Tell("无法写入本地设置，下次启动需重新选择。"); }
         var history = session?.DetachRetained();
         EndSession();

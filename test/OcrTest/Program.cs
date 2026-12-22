@@ -98,17 +98,24 @@ foreach (var size in new[] { new Size(803, 321), new Size(2560, 1440), new Size(
 
 if (languages.Any(l => l.Tag == "zh-Hans-CN"))
 {
-    using var bitmap = new Bitmap(479, 83, PixelFormat.Format32bppRgb);
+    var labels = new[] { "选择文件", "上一步", "第3章", "使用 AI 翻译" };
+    using var bitmap = new Bitmap(479, 145, PixelFormat.Format32bppRgb);
     using (var graphics = Graphics.FromImage(bitmap))
     {
         graphics.Clear(Color.White);
         using var font = new Font("Microsoft YaHei UI", 22, FontStyle.Regular, GraphicsUnit.Pixel);
-        TextRenderer.DrawText(graphics, "选择文件", font, new Point(20, 20), Color.Black, Color.White, TextFormatFlags.NoPadding);
+        for (int i = 0; i < labels.Length; i++)
+            TextRenderer.DrawText(graphics, labels[i], font, new Point(20 + i % 2 * 255, 20 + i / 2 * 50),
+                Color.Black, Color.White, TextFormatFlags.NoPadding);
     }
-    var hits = await ScreenReader.ReadBitmapAsync(bitmap, origin, "zh-Hans-CN", CancellationToken.None);
-    Console.WriteLine(string.Join(" | ", hits.Select(h => h.Text)));
-    if (!hits.Any(h => h.Text == "选择文件"))
-        throw new InvalidOperationException("CJK spacing failed.");
+    for (int angle = 0; angle < 360; angle += 90)
+    {
+        if (angle > 0) bitmap.RotateFlip(RotateFlipType.Rotate90FlipNone);
+        var hits = await ScreenReader.ReadBitmapAsync(bitmap, origin, "zh-Hans-CN", CancellationToken.None);
+        Console.WriteLine($"Mixed Chinese {angle}° " + string.Join(" | ", hits.Select(h => h.Text)));
+        if (!labels.All(label => hits.Any(h => h.Text == label && h.Rotation == angle)))
+            throw new InvalidOperationException("CJK spacing or orientation failed.");
+    }
 }
 await FontTests.Run();
 Console.WriteLine("All synthetic screen reader tests passed.");

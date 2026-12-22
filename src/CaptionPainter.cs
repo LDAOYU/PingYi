@@ -13,10 +13,25 @@ namespace PingYi;
 internal static class CaptionPainter
 {
     private static readonly Brush DarkText = Native.Ink("#111927");
-    private static readonly CultureInfo Chinese = CultureInfo.GetCultureInfo("zh-CN");
-    private static FormattedText Text(string text, double size, Brush color) =>
-        new(text, Chinese, FlowDirection.LeftToRight, Native.Font, size, color,
+    private static readonly Typeface Traditional = new("Microsoft JhengHei UI, Microsoft YaHei UI");
+    private static readonly Typeface Japanese = new("Yu Gothic UI, Meiryo, Microsoft YaHei UI");
+    private static readonly Typeface Korean = new("Malgun Gothic, Segoe UI");
+    private static readonly Typeface International = new("Segoe UI, Nirmala UI, Leelawadee UI");
+    internal static Typeface FontFor(string tag) => tag switch
+    {
+        "zh-Hans" => Native.Font, "zh-Hant" => Traditional,
+        "ja" => Japanese, "ko" => Korean, _ => International
+    };
+    private static FormattedText Text(string text, double size, Brush color, string tag = "zh-Hans")
+    {
+        var culture = CultureInfo.GetCultureInfo(tag);
+        var flow = culture.TextInfo.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        var glyphs = new FormattedText(text, culture, flow, FontFor(tag), size, color,
             null, TextFormattingMode.Ideal, 1);
+        // Anchor RTL runs in a box starting at the same left edge as LTR runs.
+        if (culture.TextInfo.IsRightToLeft) glyphs.MaxTextWidth = Math.Max(1,glyphs.WidthIncludingTrailingWhitespace);
+        return glyphs;
+    }
 
     // Access to layout is shared by production, live preview and the render tests.
     internal sealed record Layout(FormattedText Glyphs, Rect Background, Point Start, double Stretch, double Size);
@@ -95,7 +110,7 @@ internal static class CaptionPainter
         double width = Math.Max(2, maxX - minX - 1);
         double height = Math.Max(3, maxY - minY - 1);
         double size = Math.Round(desired*2)/2;
-        var ft = Text(item.Text, size, foreground);
+        var ft = Text(item.Text, size, foreground, item.TargetLanguage);
         if (ft.Width > width || ft.Extent > height)
         {
             double vertical = height / Math.Max(1, ft.Extent);
@@ -103,7 +118,7 @@ internal static class CaptionPainter
             // font. Keeping a consistent height matters more than exact advance.
             double horizontal = Math.Max(.78, width / Math.Max(1, .86*ft.Width));
             size = Math.Max(Math.Min(size,8), Math.Floor(size * Math.Min(vertical, horizontal) * 2) / 2);
-            ft = Text(item.Text, size, foreground);
+            ft = Text(item.Text, size, foreground, item.TargetLanguage);
         }
         if (ft.Width > width / .72)
         {
@@ -150,16 +165,20 @@ internal static class CaptionPainter
                 PaintColumn(dc,columns[i],columns,Swap(area),percent,fg,new SolidColorBrush(bg));
                 continue;
             }
-            var layout=Fit(caption,items,area,percent,fg);
-            dc.DrawRoundedRectangle(new SolidColorBrush(bg), null, layout.Background, 1, 1);
-            dc.PushClip(new RectangleGeometry(layout.Background));
-            dc.PushTransform(new TranslateTransform(layout.Start.X,layout.Start.Y));
-            dc.PushTransform(new ScaleTransform(layout.Stretch,1));
-            dc.DrawText(layout.Glyphs,new Point());
-            dc.Pop();
-            dc.Pop();
-            dc.Pop();
+            PaintRow(dc,Fit(caption,items,area,percent,fg),new SolidColorBrush(bg));
         }
+    }
+
+    private static void PaintRow(DrawingContext dc,Layout layout,Brush background)
+    {
+        dc.DrawRoundedRectangle(background, null, layout.Background, 1, 1);
+        dc.PushClip(new RectangleGeometry(layout.Background));
+        dc.PushTransform(new TranslateTransform(layout.Start.X,layout.Start.Y));
+        dc.PushTransform(new ScaleTransform(layout.Stretch,1));
+        dc.DrawText(layout.Glyphs,new Point());
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
     }
 
     private static Area Swap(Area r) => new(r.Y,r.X,r.Height,r.Width);
@@ -169,6 +188,22 @@ internal static class CaptionPainter
     private static void PaintColumn(DrawingContext dc, Caption item, Caption[] columns, Area area,
         int percent, Brush foreground, Brush background)
     {
+        // Rotate a complete shaped line for scripts where stacking separate
+        // glyphs would break words, spaces or joining (e.g. Arabic).
+        if (item.TargetLanguage is not ("zh-Hans" or "zh-Hant" or "ja"))
+        {
+            var row = Fit(item,columns,area,percent,foreground);
+            var bounds = row.Background;
+            double cx = bounds.X + bounds.Width/2, cy = bounds.Y + bounds.Height/2;
+            dc.PushTransform(new TranslateTransform(cy,cx));
+            dc.PushTransform(new RotateTransform(item.Hit.Rotation));
+            dc.PushTransform(new TranslateTransform(-cx,-cy));
+            PaintRow(dc,row,background);
+            dc.Pop();
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
         var parts = new List<string>();
         var elements = StringInfo.GetTextElementEnumerator(item.Text);
         while (elements.MoveNext())
@@ -193,7 +228,7 @@ internal static class CaptionPainter
         y = Math.Clamp(y,box.Top+count*advance*.5,Math.Max(box.Top+count*advance*.5,box.Bottom-count*advance*.5));
         for (int j=0; j<count; j++)
         {
-            var glyph = Text(j==count-1 && count<parts.Count ? "…" : parts[j],size,foreground);
+            var glyph = Text(j==count-1 && count<parts.Count ? "…" : parts[j],size,foreground,item.TargetLanguage);
             double centerY = y + (j-(count-1)*.5)*advance;
             dc.DrawText(glyph,new Point(Math.Round(x-glyph.Width*.5),
                 Math.Round(centerY-glyph.Height-glyph.OverhangAfter+glyph.Extent*.5)));
@@ -201,7 +236,8 @@ internal static class CaptionPainter
         dc.Pop();
     }
 
-    public static void DrawSample(DrawingContext dc,double width,double height,int percent)
+    public static void DrawSample(DrawingContext dc,double width,double height,int percent,
+        string source, string original1, string original2, string target, string translation1, string translation2)
     {
         if(width<160 || height<70) return;
         var r = new Rect(0,0,width,height);
@@ -210,22 +246,23 @@ internal static class CaptionPainter
         var white=Native.Ink("#F5FCFF");
         double middle=width/2;
         dc.DrawLine(new Pen(Native.Ink("#34515A"),1),new Point(middle,15),new Point(middle,height-15));
-        void Label(string s, double x, double y, double size, Brush color)
+        void Label(string s, double x, double y, double size, Brush color, string tag="zh-Hans")
         {
-            var text=Text(s,size,color);
+            var text=Text(s,size,color,tag);
+            if (text.Width > middle-16) text=Text(s,size*(middle-16)/text.Width,color,tag);
             dc.DrawText(text,new Point(Math.Round(x-text.Width/2),Math.Round(y-(text.Height+text.OverhangAfter-text.Extent/2))));
         }
         double first=height*.47, second=height*.79;
         Label("原文",width*.25,height*.19,12,mint);
         Label("译文",width*.75,height*.19,12,mint);
-        Label("New Project",width*.25,first,19,white);
-        Label("Open File",width*.25,second,14,white);
+        Label(original1,width*.25,first,19,white,source);
+        Label(original2,width*.25,second,14,white,source);
         Caption Sample(double center,string cn,int em,int w)
         {
             var rect = new Area((int)Math.Round(width*.75-w*.5),(int)Math.Round(center-em*.46),w,(int)Math.Round(em*.92));
-            return new Caption(new TextBoxHit(rect,"",System.Drawing.Color.FromArgb(19,46,57),em,center,em*.82),cn);
+            return new Caption(new TextBoxHit(rect,"",System.Drawing.Color.FromArgb(19,46,57),em,center,em*.82),cn,target);
         }
-        Paint(dc,new[]{ Sample(first,"新建项目",19,118),Sample(second,"打开文件",14,79) },
+        Paint(dc,new[]{ Sample(first,translation1,19,158),Sample(second,translation2,14,128) },
             new Area(0,0,(int)width,(int)height),0,percent);
     }
 }

@@ -85,7 +85,7 @@ internal sealed class Hotkeys : IDisposable
         (HotAction.Find,           "屏上双语查找",   "Ctrl+Alt+H"),
         (HotAction.Quit,           "退出屏译",       "Ctrl+Alt+Shift+E"),
         (HotAction.CancelPick,     "取消框选",       "Esc"),
-        (HotAction.Language,       "切换识别语言",    "Ctrl+1"),
+        (HotAction.Language,       "切换原文语言",    "Ctrl+1"),
         (HotAction.Engine,         "切换翻译引擎",    "Ctrl+2"),
         (HotAction.Interval,       "切换刷新方式",    "Ctrl+3"),
         (HotAction.Background,     "切换译文底色",    "Ctrl+4"),
@@ -104,7 +104,9 @@ internal sealed class Hotkeys : IDisposable
         (HotAction.ClearCache,     "清空缓存",       "Ctrl+Shift+Delete"),
         (HotAction.FindNext,       "下一处",         "F3"),
         (HotAction.FindPrevious,   "上一处",         "Shift+F3"),
-        (HotAction.FindClose,      "关闭查找",       "Esc")
+        (HotAction.FindClose,      "关闭查找",       "Esc"),
+        (HotAction.TargetLanguage, "切换译文语言",   "Ctrl+0"),
+        (HotAction.SwapLanguages,  "互换原文和译文语言", "Ctrl+Shift+L")
     };
 
     private const int FirstId = 0x5100, WmHotkey = 0x0312;
@@ -138,6 +140,7 @@ internal sealed class Hotkeys : IDisposable
         <= HotAction.Quit => Scope.All,
         HotAction.CancelPick => Scope.Pick,
         <= HotAction.Background => Scope.Panel,
+        HotAction.TargetLanguage or HotAction.SwapLanguages => Scope.Panel,
         <= HotAction.TestApi => Scope.Api,
         HotAction.Defaults => Scope.Pointer | Scope.Display,
         HotAction.Save => Scope.Api | Scope.Pointer | Scope.Display,

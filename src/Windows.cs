@@ -352,4 +352,4 @@ internal sealed class SelectorPane : DesktopWindow
         dc.DrawText(ft, new Point(panel.X + 16 * scale, panel.Y + 9 * scale));
     }
 }
-internal sealed record Caption(TextBoxHit Hit, string Text);
+internal sealed record Caption(TextBoxHit Hit, string Text, string TargetLanguage = "zh-Hans");

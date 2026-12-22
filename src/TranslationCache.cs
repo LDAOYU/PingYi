@@ -33,7 +33,7 @@ internal sealed class TranslationCache : IDisposable
         // Use the actual chat URL so /v1 and /v1/chat/completions share entries.
         // The provider key is deliberately absent, including after key rotation.
         var context = new[] {
-            "v1",settings.Language.Trim().ToLowerInvariant(),"zh-Hans",
+            "v1",settings.Language.Trim().ToLowerInvariant(),settings.TargetLanguage,
             settings.Online ? Remote.Validate(settings).AbsoluteUri : "offline",
             settings.Online ? settings.Model.Trim() : "opus-mt-en-zh-1.9"
         };

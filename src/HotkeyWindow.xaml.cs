@@ -20,6 +20,7 @@ public partial class HotkeyWindow : Window
             <= HotAction.Quit => "全局",
             HotAction.CancelPick => "框选时",
             <= HotAction.Background => "主面板",
+            HotAction.TargetLanguage or HotAction.SwapLanguages => "主面板",
             <= HotAction.TestApi => "接口设置",
             HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale or HotAction.DynamicRefresh => "译文设置",
             HotAction.PersistCache or HotAction.ClearCache => "译文设置",

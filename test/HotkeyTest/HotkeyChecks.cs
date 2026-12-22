@@ -44,6 +44,10 @@ internal static class HotkeyChecks
         Settings.Root = Path.Combine(AppContext.BaseDirectory, "isolated-settings");
         var actions = Enum.GetValues<HotAction>();
         Check(Hotkeys.Actions.Select(a => a.Action).SequenceEqual(actions), "All actions listed");
+        Check(Hotkeys.Overlap(HotAction.TargetLanguage,HotAction.Language) &&
+            Hotkeys.Overlap(HotAction.SwapLanguages,HotAction.Engine) &&
+            !Hotkeys.Overlap(HotAction.SwapLanguages,HotAction.TestApi),
+            "Language shortcuts are restricted to the main panel");
         Check(Hotkeys.Actions.All(a => !Hotkeys.Actions.Any(b => a.Action != b.Action &&
             a.Default == b.Default && Hotkeys.Overlap(a.Action,b.Action))) &&
             Hotkeys.Actions.All(a => HotChord.TryParse(a.Default, out var c) && c.ToString() == a.Default),

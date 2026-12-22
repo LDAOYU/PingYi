@@ -425,7 +425,7 @@ internal sealed class Session : IDisposable
             shown != null && draft == null ? $"已译 {translatedCount} 处" :
             tracker is { IsReady: false } ? "等待停稳" :
             current == null ? "识别中…" : translating ? "翻译中…" :
-            items.Count == 0 ? "未识别到外文" : translatedCount == 0 ? "无可用译文" : $"已译 {translatedCount} 处";
+            items.Count == 0 ? "未识别到可译文字" : translatedCount == 0 ? "无可用译文" : $"已译 {translatedCount} 处";
         Status?.Invoke(msg);
     }
 
@@ -489,8 +489,8 @@ internal sealed class Session : IDisposable
                     if (key.Length == 0 || hit.Bounds.Height < (config.EnhanceSmallText ? 4 : 6)) continue;
                     if (!cache.ContainsKey(key))
                     {
-                        if (Glossary.Lookup(key, out var value)) cache[key] = value;
-                        else if (!Glossary.Eligible(key, config.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase))) continue;
+                        if (config.EnglishToSimplified && Glossary.Lookup(key, out var value)) cache[key] = value;
+                        else if (!Glossary.Eligible(key, config.EnglishSource)) continue;
                     }
                     items.Add((hit, key));
                 }
@@ -526,7 +526,7 @@ internal sealed class Session : IDisposable
         var labels = new List<Caption>();
         foreach (var (box, key) in items)
             if (cache.TryGetValue(key, out string? text) && text.Length > 0 && text != key)
-                labels.Add(new Caption(box, text));
+                labels.Add(new Caption(box, text, config.TargetLanguage));
         if (tracker != null)
         {
             if (aiming || draft == null) return;
@@ -622,7 +622,10 @@ internal sealed class Session : IDisposable
             for (int i = 0; i < work.Count; i++)
             {
                 var translated = (results[i] ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
-                cache[work[i]] = translated.Length > Math.Max(24, work[i].Length * 2) ? "" : translated;
+                // A compact CJK label can expand to several Latin words. Keep
+                // the original limit for the bundled English → Chinese pair.
+                int limit = config.EnglishToSimplified ? Math.Max(24, work[i].Length * 2) : Math.Max(48, work[i].Length * 6);
+                cache[work[i]] = translated.Length > limit ? "" : translated;
                 if (save && cache[work[i]].Length > 0 && translated != work[i]) accepted[work[i]] = translated;
             }
             if (accepted.Count != 0) _ = StoreTranslationsAsync(accepted,preference,generation);

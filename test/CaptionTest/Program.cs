@@ -93,6 +93,28 @@ internal static class Program
         Console.WriteLine($"{drift.Count} WPF renders, max Y drift {drift.Max():F1}px, ink/em {ratios.Min():P1} to {ratios.Max():P1}.");
     }
 
+    private static void Languages()
+    {
+        foreach (var (tag, text) in new[] { ("zh-Hant","開啟檔案"),("ja","ファイルを開く"),
+            ("ko","파일 열기"),("en","Open File"),("ar","فتح ملف"),("he","פתיחת קובץ"),
+            ("hi","फ़ाइल खोलें"),("th","เปิดไฟล์"),("ru","Открыть файл") })
+        {
+            var item = Label(90, 56, 260, 24, 24, 20, text) with { TargetLanguage=tag };
+            var row = Raster(dc => CaptionPainter.Paint(dc, new[]{item}, Screen, 1, 100));
+            Check(row.Width>24 && row.Height>8 && Math.Abs(row.Left+row.Width/2d-220)<6 &&
+                Math.Abs(row.Top+row.Height/2d-68)<3,$"{tag} row missing or off center {row}");
+            foreach (int angle in new[] {90,270})
+            {
+                var vertical = item with { Hit = item.Hit with {
+                    Bounds = new Area(Screen.Left+210,Screen.Top+4,20,128), Rotation=angle,
+                    InkCenterY=null, InkCenterX=Screen.Left+220, FontPixels=16, InkHeight=14 } };
+                var column = Raster(dc => CaptionPainter.Paint(dc, new[]{vertical}, Screen, 1, 100));
+                Check(column.Width>4 && column.Height>16 && Math.Abs(column.Left+column.Width/2d-220)<4 &&
+                    Math.Abs(column.Top+column.Height/2d-68)<6,$"{tag} sidebar {angle} missing or off center {column}");
+            }
+        }
+    }
+
     private static void Match()
     {
         // Same measured em, different English glyphs or extra OCR padding.
@@ -352,6 +374,7 @@ internal static class Program
     private static int Main()
     {
         Scale();
+        Languages();
         Neighbours();
         MenuAndColumns();
         TinyRows();

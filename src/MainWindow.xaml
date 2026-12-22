@@ -63,15 +63,15 @@
        <Border HorizontalAlignment="Right" Background="#7110222E" BorderBrush="#445768" BorderThickness="1" CornerRadius="8" Padding="2">
         <StackPanel Orientation="Horizontal">
          <Button x:Name="Original" Click="DemoToggle" Content="原文" FontSize="12" Foreground="#BDCFD7" Padding="11,0"/>
-         <Button x:Name="Chinese" Click="DemoToggle" Content="译文" FontSize="12" Background="#8CEFD6" Foreground="#073B33" Padding="11,0" FontWeight="SemiBold"/>
+         <Button x:Name="Translated" Click="DemoToggle" Content="译文" FontSize="12" Background="#8CEFD6" Foreground="#073B33" Padding="11,0" FontWeight="SemiBold"/>
         </StackPanel>
        </Border>
       </Grid>
       <Grid Margin="0,17,0,14">
        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
-       <Button Style="{StaticResource Demo}" Tag="New Project"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE710;"/><TextBlock x:Name="New" Text="新建项目"/></StackPanel></Button>
-       <Button Style="{StaticResource Demo}" Tag="Open File" Grid.Column="2"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE8E5;"/><TextBlock x:Name="Open" Text="打开文件"/></StackPanel></Button>
-       <Button Style="{StaticResource Demo}" Tag="Save As" Grid.Column="4"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE792;"/><TextBlock x:Name="Save" Text="另存为"/></StackPanel></Button>
+       <Button Style="{StaticResource Demo}" x:Name="NewButton"><Viewbox StretchDirection="DownOnly" Margin="6,0"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE710;"/><TextBlock x:Name="New"/></StackPanel></Viewbox></Button>
+       <Button Style="{StaticResource Demo}" x:Name="OpenButton" Grid.Column="2"><Viewbox StretchDirection="DownOnly" Margin="6,0"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE8E5;"/><TextBlock x:Name="Open"/></StackPanel></Viewbox></Button>
+       <Button Style="{StaticResource Demo}" x:Name="SaveButton" Grid.Column="4"><Viewbox StretchDirection="DownOnly" Margin="6,0"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource DemoIcon}" Text="&#xE792;"/><TextBlock x:Name="Save"/></StackPanel></Viewbox></Button>
       </Grid>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
        <TextBlock Text="&#xE962;" Style="{StaticResource Glyph}" Foreground="#96DEC9" FontSize="14"/>
@@ -79,28 +79,39 @@
       </StackPanel>
      </StackPanel>
     </Grid>
-    <Grid Margin="0,22,0,0">
-     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="17"/><RowDefinition/></Grid.RowDefinitions>
+    <Grid Margin="0,20,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="46"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <StackPanel>
-      <TextBlock Text="识别语言" Style="{StaticResource Label}"/>
-      <ComboBox x:Name="LanguageList" ToolTip="由 Windows 本地 OCR 识别，翻译为简体中文"/>
+      <TextBlock Text="原文语言 · 本机识别" Style="{StaticResource Label}"/>
+      <ComboBox x:Name="LanguageList" AutomationProperties.Name="原文语言"/>
      </StackPanel>
+     <Button x:Name="SwapButton" Grid.Column="1" Width="38" Height="38" VerticalAlignment="Bottom" Margin="0,0,0,2" Padding="0"
+             Click="SwapLanguages" AutomationProperties.Name="互换原文和译文语言">
+      <Path Stroke="{StaticResource Green}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            StrokeLineJoin="Round" Data="M1,5 H18 L14,1 M18,12 H1 L5,16"/>
+     </Button>
      <StackPanel Grid.Column="2">
-      <TextBlock Text="翻译引擎" Style="{StaticResource Label}"/>
-      <ComboBox x:Name="EngineList" SelectionChanged="EngineChanged">
+      <TextBlock Text="译文语言" Style="{StaticResource Label}"/>
+      <ComboBox x:Name="TargetList" AutomationProperties.Name="译文语言"/>
+     </StackPanel>
+    </Grid>
+    <Grid Margin="0,15,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="154"/><ColumnDefinition Width="12"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+     <StackPanel>
+      <TextBlock x:Name="EngineTitle" Text="翻译引擎" Style="{StaticResource Label}"/>
+      <ComboBox x:Name="EngineList" AutomationProperties.Name="翻译引擎">
        <ComboBoxItem>本地离线 · 免费</ComboBoxItem>
-       <ComboBoxItem x:Name="OnlineChoice"><TextBlock x:Name="OnlineName" MaxWidth="186" TextTrimming="CharacterEllipsis"/></ComboBoxItem>
+       <ComboBoxItem x:Name="OnlineChoice"><TextBlock x:Name="OnlineName" MaxWidth="132" TextTrimming="CharacterEllipsis"/></ComboBoxItem>
       </ComboBox>
      </StackPanel>
-     <StackPanel Grid.Row="2">
+     <StackPanel Grid.Column="2">
       <TextBlock x:Name="RefreshTitle" Text="框选与全屏刷新" Style="{StaticResource Label}"/>
       <ComboBox x:Name="IntervalList">
        <ComboBoxItem>仅翻译一次</ComboBoxItem><ComboBoxItem>自动 · 每 1.5 秒</ComboBoxItem>
        <ComboBoxItem>自动 · 每 0.75 秒</ComboBoxItem><ComboBoxItem>自动 · 每 3 秒</ComboBoxItem>
       </ComboBox>
      </StackPanel>
-     <StackPanel Grid.Row="2" Grid.Column="2">
+     <StackPanel Grid.Column="4">
       <TextBlock Text="译文底色" Style="{StaticResource Label}"/>
       <ComboBox x:Name="StyleList"><ComboBoxItem>跟随原背景</ComboBoxItem><ComboBoxItem>深色底 · 白字</ComboBoxItem><ComboBoxItem>浅色底 · 黑字</ComboBoxItem></ComboBox>
      </StackPanel>

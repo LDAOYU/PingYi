@@ -1,8 +1,8 @@
 # 屏译 PingYi
 
-把屏幕上的外文翻译成简体中文，直接显示在原文位置。点击译文、拖动或滚动时，下方的软件照常接收鼠标操作。默认离线英译中。
+在屏幕原文位置直接显示译文。点击译文、拖动或滚动时，下方的软件照常接收鼠标操作。自带离线英译中，在线可选 24 种译文语言。
 
-PingYi is a Windows screen translator with a click-through overlay. It translates English into Simplified Chinese offline and lets you find controls by their original or translated text.
+PingYi is a Windows screen translator with a click-through overlay. Translate English into Simplified Chinese offline, choose from 24 target languages online, and find controls by their original or translated text.
 
 **[下载 Windows x64 便携版](https://github.com/LDAOYU/PingYi/releases/latest/download/PingYi-Windows-x64.zip)** · [版本记录](https://github.com/LDAOYU/PingYi/releases) · [使用说明](使用说明.txt) · [仅限非商业使用](LICENSE)
 
@@ -16,12 +16,23 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 2. 双击 `屏译.exe`。便携版自带离线模型和运行时，无需注册或填写密钥。若识别语言里没有英语，请在 Windows 语言设置中安装英语文字识别组件，再重启屏译。
 3. 切到要翻译的软件，按 **Ctrl+Alt+Q**，在文字周围留一点空白，拖框后松手。按 **Ctrl+Alt+W** 对照原文，按 **Ctrl+Alt+E** 结束翻译。
 
-## 1.8.0 新增本地翻译缓存
+## 1.9.0 记住翻译模式和模型，支持多语言
+
+在主面板选择**原文语言、译文语言和翻译引擎**。切换后自动保存，下次打开直接沿用上次选择的在线或离线模式、接口和模型。启动时不自动截图，也不会请求模型列表或翻译接口。
+
+<img src="docs/languages.png" width="420" alt="英语译为日语，预览和翻译引擎随选择更新">
+
+- **原文**来自本机已安装的 Windows OCR 语言，包含中文。点中间的双箭头可互换语言。要将译文语言用作原文，请先安装对应的 Windows 文字识别组件，然后重启屏译。
+- **在线译文**支持简体中文、繁体中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、乌克兰语、越南语、泰语、印尼语、马来语、荷兰语、波兰语、土耳其语、瑞典语、捷克语、印地语、阿拉伯语和希伯来语。翻译效果取决于所选模型。原位预览使用内置示例，切换语言无需请求接口。
+- **离线**支持英语译为简体中文。选择其他组合时请手动选择在线模型。应用不会因为换了语言就自动联网。
+- **升级**时沿用已保存的模型、密钥和简中缓存。1.8.0 没有记录引擎选择，升级后首次默认离线，选择一次在线模型即可。若服务需要密钥，勾选“用当前 Windows 账户加密保存密钥”后即可跨次使用。未勾选仍记住模式和模型，重启后需重新输入密钥。
+
+## 本地翻译缓存
 
 默认开启。第一次翻译成功后，屏译把译文加密保存在本机。下次打开软件时，识别到相同原文就可以直接显示已有译文，命中的文字不会再发给 API。
 
 - 按 **Ctrl+Alt+D** 打开“译文设置”，在“本地翻译缓存”查看总条数、开关缓存或清空记录。关闭并保存后，翻译时停止读写本地缓存，已有记录保留。
-- 在线缓存按接口地址、模型和原文语言区分，离线缓存单独保存。启动时仍默认离线，切回原来的在线模型即可复用它的缓存。托盘提示会显示本轮本地命中条数和在线请求次数。
+- 在线缓存按接口地址、模型、原文和译文语言区分，离线缓存单独保存。切回原来的语言组合可复用已有缓存。托盘提示会显示本轮本地命中条数和在线请求次数。
 - 点“清空缓存”并再次确认，立即删除所有模型的本地记录。本轮已显示的译文和内存去重仍然有效。清空后如果不想继续保存，请同时关闭开关并保存设置。
 
 ## 动态识别
@@ -60,6 +71,8 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 
 | 默认按键 | 操作 |
 | --- | --- |
+| Ctrl+1 / Ctrl+0 / Ctrl+Shift+L | 主面板切换原文语言 / 译文语言 / 互换两种语言 |
+| Ctrl+2 / Ctrl+3 / Ctrl+4 | 主面板切换翻译引擎 / 刷新方式 / 译文底色 |
 | Ctrl+Alt+Q / Ctrl+Alt+F | 框选 / 全屏翻译 |
 | Ctrl+Alt+T / Ctrl+Alt+S | 开关鼠标圈 / 鼠标圈设置 |
 | F8 | 点按在鼠标位置重新翻译，长按预览，松开翻译 |
@@ -76,7 +89,7 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 
 ## 可选在线翻译与隐私
 
-默认使用 Windows 本地 OCR、内置词典和 OPUS-MT 英中模型。其他原文语言需要相应的 Windows OCR 语言包和支持该语言的在线模型。
+首次使用时默认离线。Windows OCR 在本机识别屏幕文字，英语译为简体中文时会先查内置词典，离线模式下再用 OPUS-MT 翻译其余文本。其他语言组合需要支持相应语言的在线模型。
 
 在“接口设置”选择 DeepSeek 或兼容 OpenAI Chat Completions 的服务，填写地址和密钥，点击“获取模型”后选择模型，也可以手填模型名。点击“测试翻译”会发送一句示例，点击“保存并使用”切换引擎。在线请求可能产生费用。
 

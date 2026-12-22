@@ -61,13 +61,16 @@ namespace PingYi
         public int SmallTextScale { get; set; }
         public bool DynamicRefresh { get; set; } = true;
         public bool PersistCache { get; set; } = true;
-        public string Language => "en-US";
+        public string Language { get; set; } = "en-US";
+        public string TargetLanguage { get; set; } = "zh-Hans";
+        public bool EnglishSource => Language.StartsWith("en-", StringComparison.OrdinalIgnoreCase) || Language == "en";
+        public bool EnglishToSimplified => EnglishSource && TargetLanguage == "zh-Hans";
         public int Delay => 750;
         public int Style => 0;
     }
 
     internal sealed record TextBoxHit(Rectangle Bounds, string Text);
-    internal sealed record Caption(TextBoxHit Hit, string Text);
+    internal sealed record Caption(TextBoxHit Hit, string Text, string TargetLanguage = "zh-Hans");
 
     internal sealed class TranslationWindow
     {
@@ -133,6 +136,7 @@ namespace PingYi
         // Reuse a reference for unchanged OCR, or replace it with a fresh set
         // of occurrences (including duplicate strings at distinct locations).
         public IReadOnlyList<TextBoxHit>? Frame;
+        public string? LastLanguage;
         public int LastOrientation;
         public bool LastEnhancement;
         public int LastScale;
@@ -147,6 +151,7 @@ namespace PingYi
             bool dynamicRefresh = true)
         {
             DynamicReads.Add(dynamicRefresh);
+            LastLanguage = tag;
             LastScale = smallTextScale;
             LastOrientation = orientation;
             LastEnhancement = enhanceSmallText;
@@ -198,7 +203,7 @@ namespace PingYi
     internal sealed class TranslationCache
     {
         internal static string Scope(Settings settings) =>
-            (settings.Online ? "online/" : "offline/") + settings.Language;
+            (settings.Online ? "online/" : "offline/") + settings.Language + "/" + settings.TargetLanguage;
         internal long Generation { get; private set; }
         internal Dictionary<(string Scope, string Original), string> Entries { get; } = new();
         internal int Reads { get; private set; }
@@ -246,6 +251,7 @@ namespace PingYi
         public static bool DelayNext;
         public static bool FailNext;
         public static bool BlankNext;
+        public static string[]? NextReply;
         public static CancellationToken PendingToken;
         public static Action? Complete;
         public static Task<string[]> TranslateAsync(Settings config, string[] lines, CancellationToken token)
@@ -257,8 +263,9 @@ namespace PingYi
                 return Task.FromException<string[]>(new InvalidOperationException("API failed"));
             }
             // Different answers per line expose any index mix-up in a batch.
-            var reply = lines.Select((_, i) => BlankNext ? "  " : lines.Length == 1
+            var reply = NextReply ?? lines.Select((_, i) => BlankNext ? "  " : lines.Length == 1
                 ? $"译文{Requests.Count}" : $"译文{Requests.Count}.{i+1}").ToArray();
+            NextReply = null;
             BlankNext = false;
             if (!DelayNext) return Task.FromResult(reply);
             DelayNext = false;

@@ -115,8 +115,12 @@ internal static partial class OrientedOcr
         {
             using var reader = new StreamReader(data);
             while (reader.ReadLine() is { } line)
-                foreach (Match m in Words.Matches(line.Split('\t')[0]))
+            {
+                var pair = line.Split('\t');
+                foreach (Match m in Words.Matches(pair[0]))
                     if (m.Length >= 2) result.Add(m.Value);
+                if (pair.Length == 2 && pair[1].Length >= 2 && pair[1].Any(IsHan)) result.Add(pair[1]);
+            }
         }
         // The optional bundled model contains a vocabulary of common whole
         // words. Only use entries marked as word starts, never partial suffixes.
@@ -135,12 +139,26 @@ internal static partial class OrientedOcr
         return result;
     }
 
+    private static bool IsHan(char c) => c is >= '\u3400' and <= '\u9fff' or >= '\uf900' and <= '\ufaff';
+
     private static double Score(TextBoxHit h, bool english)
     {
         string s = h.Text;
         int letters = s.Count(char.IsLetter);
         double prior = h.Rotation==0 ? 1.4 : 0;
-        if (!english) return prior + 2 + Math.Min(4,letters) + 2d*letters/s.Length;
+        if (!english)
+        {
+            // Upside-down Han can look like unrelated but valid characters.
+            // The glossary is only a confidence signal, never a substitution.
+            int han = s.Count(IsHan);
+            if (han > 0)
+            {
+                prior += .5 * Math.Min(4,han);
+                if (IsKnownWord(s)) prior += 4;
+                letters += s.Count(char.IsDigit);
+            }
+            return prior + 2 + Math.Min(4,letters) + 2d*letters/s.Length;
+        }
         var words = Words.Matches(s);
         int known=0, latin=0, plausible=0;
         foreach (Match match in words)

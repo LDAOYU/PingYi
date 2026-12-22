@@ -23,6 +23,7 @@ internal sealed class DemoSurface : DesktopWindow
     public DemoSurface(Area area) : base(area) {}
     public bool Changed;
     public string? Heading;
+    public bool HeadingOnly;
     public BitmapSource? Fixture;
     protected override void Paint(DrawingContext dc,double dpi)
     {
@@ -33,6 +34,7 @@ internal sealed class DemoSurface : DesktopWindow
         }
         dc.DrawRectangle(Native.Ink("#F1F6FC"),null,new Rect(0,0,Region.Width,Region.Height));
         dc.DrawText(Native.Label(Heading ?? (Changed ? "Game Settings" : "Preferences"), 26, Native.Ink("#13243D")), new Point(30,23));
+        if (HeadingOnly) return;
         dc.DrawText(Native.Label("Your project has been saved successfully.", 18,Native.Ink("#13243D")), new Point(30,75));
         dc.DrawRoundedRectangle(Native.Ink("#0B626F"),null,new Rect(30,135,208,50),9,9);
         dc.DrawText(Native.Label("Open File", 20, Brushes.White), new Point(82,146));
@@ -125,6 +127,150 @@ internal static class Checks
         Assert(api.Model.Text=="typed-model","Manual entry");
         api.BaseUrl.Text="http://127.0.0.1:1";
         Assert(api.Model.Items.Count==0 && api.Secret.Password.Length==0,"Invalidate list and key on URL change");
+    }
+
+    static async Task TestChineseScreen(Settings settings,TcpListener listener)
+    {
+        var screen=Forms.Screen.PrimaryScreen!.Bounds;
+        var area=new Area(screen.Left+screen.Width/2-135,screen.Top+screen.Height/2-40,270,80);
+        var demo=new DemoSurface(area) {Heading="选择文件",HeadingOnly=true};
+        demo.Open();
+        try
+        {
+            await Task.Delay(180);
+            Native.DwmFlush();
+            using var disk=new TranslationCache(Settings.Root);
+            var config=settings with { Refresh=0 };
+            for (int run=0;run<2;run++)
+            {
+                using var session=new Session(area,config,disk);
+                string? error=null;
+                session.Error+=message=>error=message;
+                var reply=run==0 ? RespondLocal(listener,JsonSerializer.Serialize(new {
+                    choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{"Select File"})}}}
+                })) : null;
+                session.Start();
+                for (int i=0;i<150 && !session.HasCaptions && error==null;i++) await Task.Delay(35);
+                Assert(error==null && session.HasCaptions,"Chinese screen translated");
+                if (reply!=null)
+                {
+                    using var document=JsonDocument.Parse((await reply).Split('\n')[1]);
+                    var messages=document.RootElement.GetProperty("messages");
+                    Assert(messages[0].GetProperty("content").GetString()!.Contains("from Simplified Chinese to concise English (en)") &&
+                        JsonSerializer.Deserialize<string[]>(messages[1].GetProperty("content").GetString()!)!.SequenceEqual(new[]{"选择文件"}),
+                        "Real Chinese OCR reaches English translation request");
+                }
+                await Task.Delay(120);
+                var caption=session.Search("Select File").Single();
+                var hit=caption.Hit.Bounds;
+                Assert(caption.TargetLanguage=="en" && session.Calls==1-run && session.LocalHits==run &&
+                    !listener.Pending() && Native.WindowFromPoint(new System.Drawing.Point(hit.X+hit.Width/2,hit.Y+hit.Height/2))==
+                    new WindowInteropHelper(demo).Handle,"English overlay keeps Chinese button clickable, second run reuses cache");
+            }
+        }
+        finally { demo.Close(); }
+    }
+
+    static async Task TestLanguages(MainWindow main)
+    {
+        using var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        string root=Settings.Root;
+        Settings.Root=Path.Combine(root,"language-test");
+        var model=new Settings {
+            Custom=true, Model="tiny-polyglot", ApiKey="remember-this-test-only",
+            Endpoint="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1"
+        };
+        model.Save(true);
+        MainWindow? panel=null;
+        try
+        {
+            Get<Hotkeys>(main,"keys").Register(Enum.GetValues<HotAction>().ToDictionary(a=>a,_=>""));
+            int Target(string code) => Array.FindIndex(TranslationLanguage.Choices,t=>t.Tag==code);
+            void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            panel=new MainWindow();
+            panel.Show();
+            Assert(panel.EngineList.SelectedIndex==0 && panel.TargetList.SelectedIndex==Target("zh-Hans"),
+                "Offline and Simplified Chinese are initial defaults");
+            panel.TargetList.SelectedIndex=Target("ja");
+            Press(panel.PickButton);
+            Assert(panel.IsVisible && panel.Notice.Text.Contains("离线") && !listener.Pending() && !Settings.Load().Online,
+                "Unsupported offline pair stays offline and sends no request");
+            panel.EngineList.SelectedIndex=1;
+            Assert(Settings.Load() is { Online:true,TargetLanguage:"ja",Model:"tiny-polyglot" },
+                "Panel selections persist before the first translation");
+            panel.Close();
+            panel=new MainWindow();
+            panel.Show();
+            await Task.Delay(180);
+            var restored=Get<Settings>(panel,"config");
+            Assert(panel.EngineList.SelectedIndex==1 && panel.OnlineName.Text==model.Model &&
+                panel.TargetList.SelectedIndex==Target("ja") && panel.Open.Text=="ファイルを開く" &&
+                restored.ApiKey==model.ApiKey && !listener.Pending(),"Panel reopens with online model and local Japanese preview, zero startup HTTP");
+            Snap("languages",panel);
+            var answer=RespondLocal(listener,JsonSerializer.Serialize(new {
+                choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{"開く","キャンセル"})}}}
+            }));
+            var result=await Remote.TranslateAsync(restored,new[]{"Open","Cancel"},default);
+            using var doc=JsonDocument.Parse((await answer).Split('\n')[1]);
+            var post=doc.RootElement;
+            Assert(post.GetProperty("model").GetString()==model.Model &&
+                post.GetProperty("messages")[0].GetProperty("content").GetString()!.Contains("from English to concise Japanese (ja)") &&
+                result.SequenceEqual(new[]{"開く","キャンセル"}),"Restored model and target are sent on the first request");
+            foreach (var language in TranslationLanguage.Choices)
+            {
+                var response=RespondLocal(listener,JsonSerializer.Serialize(new {
+                    choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{language.OpenFile})}}}
+                }));
+                var local=restored with { Language=language.Tag=="en" ? "zh-Hans-CN" : "en-US",TargetLanguage=language.Tag };
+                var example=await Remote.TranslateAsync(local,new[]{language.Tag=="en" ? "打开文件" : "Open File"},default);
+                using var request=JsonDocument.Parse((await response).Split('\n')[1]);
+                var prompt=request.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
+                Assert(prompt.Contains($"to concise {language.EnglishName} ({language.Tag})") &&
+                    example.Single()==language.OpenFile,$"Request target and Unicode response {language.Tag}");
+            }
+            panel.TargetList.SelectedIndex=Target("en");
+            Press(panel.PickButton);
+            Assert(panel.IsVisible && panel.Notice.Text.Contains("相同") && !listener.Pending(),"Same-language request blocked");
+            if (panel.LanguageList.Items.Contains("简体中文"))
+            {
+                panel.TargetList.SelectedIndex=Target("zh-Hans");
+                Press(panel.SwapButton);
+                var swapped=Settings.Load();
+                Assert(swapped.Language.StartsWith("zh-") && swapped.TargetLanguage=="en" &&
+                    panel.Open.Text=="Open File" && swapped.Online,"Swap English and Chinese using installed OCR");
+                var reply=RespondLocal(listener,JsonSerializer.Serialize(new {
+                    choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{"Open File"})}}}
+                }));
+                var translated=await Remote.TranslateAsync(swapped,new[]{"打开文件"},default);
+                var sent=await reply;
+                Assert(sent.Contains("from Simplified Chinese to concise English (en)") && translated.Single()=="Open File",
+                    "Chinese to English request follows selection");
+                await TestChineseScreen(swapped,listener);
+                Press(panel.SwapButton);
+            }
+            var missing=TranslationLanguage.Choices.FirstOrDefault(t=>!ScreenReader.Languages().Any(l=>TranslationLanguage.Match(l.Tag)==t));
+            if (missing!=null)
+            {
+                panel.TargetList.SelectedIndex=Target(missing.Tag);
+                Press(panel.SwapButton);
+                Assert(panel.Notice.Text.Contains("文字识别") && Settings.Load().TargetLanguage==missing.Tag &&
+                    Settings.Load().EnglishSource,"Unavailable OCR swap is explained and preserves selections");
+            }
+            panel.TargetList.SelectedIndex=Target("zh-Hans");
+            panel.EngineList.SelectedIndex=0;
+            panel.Close();
+            panel=new MainWindow();
+            panel.Show();
+            Assert(panel.EngineList.SelectedIndex==0 && panel.OnlineName.Text==model.Model &&
+                !listener.Pending(),"Switching back to offline survives restart and keeps the saved model");
+        }
+        finally
+        {
+            panel?.Close();
+            Settings.Root=root;
+            Get<Hotkeys>(main,"keys").Register(Get<Settings>(main,"config").Shortcuts);
+        }
     }
 
     static async Task TestDynamicApi(Area area,DemoSurface demo)
@@ -319,8 +465,9 @@ internal static class Checks
         Snap("home",main);
         main.Original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert(main.Open.Text=="Open File","Original preview");
-        main.Chinese.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        main.Translated.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert(main.Open.Text=="打开文件","Chinese preview");
+        await TestLanguages(main);
         var api=new ApiWindow(new Settings()){Owner=main};
         api.Show();
         await Task.Delay(240);

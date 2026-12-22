@@ -20,6 +20,8 @@ public partial class ApiWindow : Window
         initial = settings;
         InitializeComponent();
         instructions = Info.Text;
+        var target = TranslationLanguage.Match(settings.TargetLanguage)!;
+        ApiHint.Text = $"测试会发送一句示例，翻译为{target.Name}，可能产生少量费用。保存后会记住在线模式和模型。使用密钥的接口可勾选加密保存，重启后免填。";
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Provider.SelectedIndex = settings.Custom ? 1 : 0;
         BaseUrl.Text = settings.Endpoint;
@@ -116,7 +118,13 @@ public partial class ApiWindow : Window
             else
             {
                 Message("正在翻译示例句…");
-                var result = await Remote.TranslateAsync(s, new[] { "Your project has been saved." }, request.Token);
+                // Always test a real translation direction, even if the panel currently has identical languages.
+                var source = TranslationLanguage.Match(s.Language);
+                if (source == null || source.Tag == s.TargetLanguage)
+                    source = TranslationLanguage.Match(s.TargetLanguage == "en" ? "zh-Hans" : "en")!;
+                var sample = source.Tag=="en" ? "Your project has been saved." : source.OpenFile;
+                var result = await Remote.TranslateAsync(s with { Language=source.Tag },
+                    new[] { sample }, request.Token);
                 request.Token.ThrowIfCancellationRequested();
                 Message("连接成功，示例译文为「" + result[0] + "」。");
             }

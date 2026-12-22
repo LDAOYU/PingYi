@@ -205,7 +205,8 @@ internal static class ScreenReader
             var words = line.Words;
             var heights = words.Select(w => w.BoundingRect.Height).Order().ToArray();
             if (heights.Length == 0) continue;
-            var splitGap = Math.Max(7 / xScale, heights[heights.Length / 2] * 0.82);
+            double medianHeight = heights[heights.Length / 2];
+            var splitGap = Math.Max(7 / xScale, medianHeight * 0.82);
             var raw = line.Text;
             var text = new StringBuilder();
             int cursor = 0;
@@ -240,8 +241,8 @@ internal static class ScreenReader
             foreach (var word in words)
             {
                 var r = word.BoundingRect;
-                if (previous is { } p && Math.Max(r.Left - p.Right, p.Left - r.Right) >= splitGap)
-                    Finish();
+                double gap = previous is { } p ? Math.Max(r.Left - p.Right, p.Left - r.Right) : 0;
+                if (gap >= splitGap) Finish();
                 previous = r;
                 var part = Rectangle.FromLTRB(
                     region.Left + (int)Math.Floor(r.Left * xScale),
@@ -251,11 +252,16 @@ internal static class ScreenReader
                 if (part.Width <= 0 || part.Height <= 0) continue;
                 bounds = bounds.IsEmpty ? part : Rectangle.Union(bounds, part);
 
-                // Windows may insert a space after every Han character or kana.
+                // Windows inserts spaces around Han, kana and adjoining numbers
+                // or Latin tokens. Keep visible gaps such as “使用 AI 翻译”.
                 var value = word.Text;
                 int offset = raw.IndexOf(value, cursor, StringComparison.Ordinal);
-                if (text.Length != 0 && value.Length != 0 && offset != cursor &&
-                    !(IsCjk(text[^1]) && IsCjk(value[0]))) text.Append(' ');
+                if (text.Length != 0 && value.Length != 0 && offset != cursor)
+                {
+                    bool left = IsCjk(text[^1]), right = IsCjk(value[0]);
+                    bool adjacent = left && right || (left || right) && gap <= medianHeight * .25;
+                    if (!adjacent) text.Append(' ');
+                }
                 text.Append(value);
                 if (offset >= 0) cursor = offset + value.Length;
             }
