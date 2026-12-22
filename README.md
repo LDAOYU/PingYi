@@ -2,13 +2,17 @@
 
 在屏幕原文位置直接显示译文，点击、拖动和滚动仍由下方的软件接收。原文和译文都能手动选择 24 种语言。中英日韩同屏时可自动识别并跳过已有中文。自带离线英译中。
 
-PingYi is a Windows screen translator with a click-through overlay. Choose from 24 source and target languages or automatically recognize Chinese, English, Japanese and Korean together. Text recognition runs locally. Offline translation supports English to Simplified Chinese.
+PingYi translates text in place on Windows. Click through the translation to use the original controls. It supports 24 source and target languages, local OCR, and offline English to Simplified Chinese translation.
 
 **[下载 Windows x64 便携版](https://github.com/LDAOYU/PingYi/releases/latest/download/PingYi-Windows-x64.zip)** · [版本记录](https://github.com/LDAOYU/PingYi/releases) · [使用说明](使用说明.txt) · [仅限非商业使用](LICENSE)
 
-| 英文界面，含旋转侧栏和倒置文字 | 屏译原位覆盖，原按钮仍可点击 |
-| --- | --- |
-| ![英文界面](docs/original.png) | ![原位翻译](docs/translated.png) |
+## 鼠标圈演示
+
+![鼠标停稳后翻译英文菜单，点“显示网格”操作原窗口，长按 F8 移动翻译框，松开后新译文替换旧译文](docs/pointer-mode.gif)
+
+按 **Ctrl+Alt+T** 开启鼠标圈。鼠标停稳 1.5 秒后，直接点译文就能操作下面的按钮。按住 **F8** 预览新位置，松开后开始翻译。新译文出现时，上一处译文才会消失。
+
+动图使用绘制的示例窗口和屏译实际的鼠标停稳判断逻辑。画面中的译文和按钮响应为模拟效果。
 
 ## 快速上手
 
@@ -16,7 +20,15 @@ PingYi is a Windows screen translator with a click-through overlay. Choose from 
 2. 双击 `屏译.exe`。离线英译中无需密钥。要同时翻译多种语言，请先在“接口设置”选择支持多语言的在线模型。
 3. 切到要翻译的软件，按 **Ctrl+Alt+Q**，在文字周围留一点空白，拖框后松手。按 **Ctrl+Alt+W** 对照原文，按 **Ctrl+Alt+E** 结束翻译。
 
-## 1.12.0 手动选择原文语言
+## 1.13.0 界面语言
+
+点击主面板上方的**设置**，在**界面语言**中选择简体中文、繁體中文、English、日本語或 한국어。按 **Ctrl+S** 保存后立即生效，下次启动沿用。切换完全在本机完成，原文语言、译文语言和翻译模型保持不变。
+
+**Switch to English** — Press **Ctrl+Alt+D**, choose **English** in the first drop-down, then press **Ctrl+S**. These settings also offer Simplified Chinese, Traditional Chinese, Japanese and Korean.
+
+<img src="docs/home.png" width="49%" alt="中文主面板，含可点击的原位预览和鼠标圈设置"> <img src="docs/ui-en.png" width="49%" alt="PingYi in English with Japanese as the source and English as the target">
+
+## 手动选择原文语言
 
 打开主面板左侧的**原文语言**，选择日语、韩语、法语等固定语言。右侧选择译文语言。除离线英译中外，请选择支持相应语言的在线模型。原文和译文各有 24 种选择，完整解压便携包即可识别，无需另装 Windows 语言包。
 
@@ -99,10 +111,14 @@ PingYi is a Windows screen translator with a click-through overlay. Choose from 
 - **小字和侧栏**　默认自动识别横排、左右旋转 90° 和倒置文字。小字增强在本机放大图像，可指定 2× 至 8×，大图会限制实际倍率。倍率越高，识别通常越慢。译文按原屏幕位置和字号绘制，显示大小可单独调至 70%～160%。
 - **译文留驻**　开启后，不同位置的译文可以同时保留，同一位置显示最新译文。留驻文字固定在屏幕坐标上，页面滚动后可手动清空。
 
-<details>
-<summary>查看主面板和译文设置</summary>
+| 英文界面，含旋转侧栏和倒置文字 | 屏译原位覆盖，原按钮仍可点击 |
+| --- | --- |
+| ![英文界面](docs/original.png) | ![原位翻译](docs/translated.png) |
 
-<img src="docs/home.png" width="48%" alt="屏译主面板"> <img src="docs/display.png" width="45%" alt="小字识别倍率与留驻设置">
+<details>
+<summary>查看界面语言、小字识别倍率和译文留驻设置</summary>
+
+<img src="docs/display.png" width="484" alt="设置中的界面语言、识别倍率和留驻选项">
 
 </details>
 
@@ -120,6 +136,7 @@ PingYi is a Windows screen translator with a click-through overlay. Choose from 
 | Ctrl+Alt+H | 屏上查找 |
 | Ctrl+Alt+W / Ctrl+Alt+R | 暂停并隐藏或恢复译文 / 立即刷新 |
 | Ctrl+Alt+D | 打开译文设置 |
+| Ctrl+Shift+U / Ctrl+S | 在译文设置中切换界面语言 / 保存设置 |
 | Ctrl+5 / Ctrl+6 / Ctrl+7 | 在译文设置中切换原文方向、开关小字增强、切换识别倍率 |
 | Ctrl+8 | 在译文设置中开关动态识别 |
 | Ctrl+9 / Ctrl+Shift+Delete | 在译文设置中开关本地翻译缓存 / 清空缓存（再次确认） |

@@ -25,14 +25,16 @@ public partial class DisplayWindow : Window
         sample = new Sample(TranslationLanguage.Match(settings.Language) ?? TranslationLanguage.Match("en")!,
             TranslationLanguage.Match(settings.TargetLanguage)!);
         InitializeComponent();
+        foreach (var language in Ui.Languages) UiLanguageList.Items.Add(language.Name);
+        UiLanguageList.SelectedIndex = Math.Max(0, Array.FindIndex(Ui.Languages, l=>l.Tag==settings.UiLanguage));
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Preview.Child = sample;
         bool bound = !string.IsNullOrWhiteSpace(clearKey);
-        ClearKey.Text = bound ? clearKey : "未绑定";
-        ClearKey.ToolTip = bound ? clearKey : "可在快捷键设置中绑定「清除译文」";
+        ClearKey.Text = bound ? clearKey : Ui.T("未绑定");
+        ClearKey.ToolTip = bound ? clearKey : Ui.T("可在快捷键设置中绑定「清除译文」");
         ClearHint.Text = bound
-            ? "清空译文并暂停。重新定位或刷新即可继续。"
-            : "清除译文会暂停翻译。可在快捷键设置中绑定清除键，重新定位或手动刷新后继续翻译。";
+            ? Ui.T("清空译文并暂停。重新定位或刷新即可继续。")
+            : Ui.T("清除译文会暂停翻译。可在快捷键设置中绑定清除键，重新定位或手动刷新后继续翻译。");
 
         FontScale.ValueChanged += (_, _) =>
         {
@@ -46,8 +48,8 @@ public partial class DisplayWindow : Window
         };
         FontValue.GotKeyboardFocus += (_, _) => FontValue.SelectAll();
         OrientationList.SelectionChanged += (_, _) => OrientationHint.Text = OrientationList.SelectedIndex == 0
-            ? "侧边栏或倒置文字漏译时，可手动选择原文方向。"
-            : "只识别所选方向的文字。选回自动可同时识别四个方向。";
+            ? Ui.T("侧边栏或倒置文字漏译时，可手动选择原文方向。")
+            : Ui.T("只识别所选方向的文字。选回自动可同时识别四个方向。");
         FontValue.PreviewKeyDown += (_, e) =>
         {
             if (e.KeyboardDevice.Modifiers != ModifierKeys.None || e.Key is not (Key.Up or Key.Down)) return;
@@ -72,8 +74,8 @@ public partial class DisplayWindow : Window
         // Ignore a count requested before a more recent clear.
         int revision = cacheRevision;
         string text;
-        try { text = $"所有模型共 {await cache.CountAsync():N0} 条"; }
-        catch { text = "无法统计缓存条数"; }
+        try { text = Ui.F("所有模型共 {0:N0} 条", await cache.CountAsync()); }
+        catch { text = Ui.T("无法统计缓存条数"); }
         if (revision == cacheRevision) CacheInfo.Text = text;
     }
 
@@ -88,8 +90,8 @@ public partial class DisplayWindow : Window
     {
         confirmingClear = pending;
         CancelClear.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
-        ClearCache.Content = pending ? "确认清空" : "清空缓存";
-        SetCacheNotice(pending ? "再次确认后立即清空所有模型的本地记录，本轮译文仍可用。" : "");
+        ClearCache.Content = pending ? Ui.T("确认清空") : Ui.T("清空缓存");
+        SetCacheNotice(pending ? Ui.T("再次确认后立即清空所有模型的本地记录，本轮译文仍可用。") : "");
         if (pending)
         {
             CacheCard.UpdateLayout();
@@ -107,17 +109,17 @@ public partial class DisplayWindow : Window
         SetClearConfirmation(false);
         ClearCache.IsEnabled = false;
         cacheRevision++;
-        CacheInfo.Text = "正在清空…";
+        CacheInfo.Text = Ui.T("正在清空…");
         try { await cache.ClearAsync(); }
         catch
         {
-            SetCacheNotice("清空缓存失败，请稍后重试。");
+            SetCacheNotice(Ui.T("清空缓存失败，请稍后重试。"));
             await RefreshCacheCountAsync();
             return;
         }
         finally { ClearCache.IsEnabled = true; }
-        CacheInfo.Text = "所有模型共 0 条";
-        SetCacheNotice("已清空本地记录，本轮译文仍可用。", true);
+        CacheInfo.Text = Ui.F("所有模型共 {0:N0} 条", 0);
+        SetCacheNotice(Ui.T("已清空本地记录，本轮译文仍可用。"), true);
         CacheCleared?.Invoke();
     }
 
@@ -163,7 +165,7 @@ public partial class DisplayWindow : Window
     {
         if (!TryPercent(out int percent))
         {
-            Note.Text = "译文字号请填写 70 至 160 之间的整数。";
+            Note.Text = Ui.T("译文字号请填写 70 至 160 之间的整数。");
             Note.Visibility = Visibility.Visible;
             FontValue.Focus();
             FontValue.SelectAll();
@@ -171,6 +173,7 @@ public partial class DisplayWindow : Window
         }
         var settings = initial with
         {
+            UiLanguage = Ui.Languages[UiLanguageList.SelectedIndex].Tag,
             KeepTranslations = Keep.IsChecked == true,
             EnhanceSmallText = TinyText.IsChecked == true,
             DynamicRefresh = DynamicRefresh.IsChecked == true,
@@ -182,7 +185,7 @@ public partial class DisplayWindow : Window
         try { settings.Save(!string.IsNullOrEmpty(settings.SavedKey)); }
         catch
         {
-            Note.Text = "设置保存失败，请检查用户文件夹写入权限。";
+            Note.Text = Ui.T("设置保存失败，请检查用户文件夹写入权限。");
             Note.Visibility = Visibility.Visible;
             return;
         }

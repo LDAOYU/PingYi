@@ -1,0 +1,50 @@
+请重新选择识别区域。	Select the area again.	認識する範囲を選び直してください。	인식할 영역을 다시 선택하세요.	請重新選取辨識區域。
+无法获取桌面画面。	Couldn’t capture the desktop.	デスクトップをキャプチャできません。	바탕 화면을 캡처할 수 없습니다.	無法擷取桌面畫面。
+屏幕截取失败，请检查所选范围。	Screen capture failed. Check the selected area.	画面をキャプチャできませんでした。選択範囲を確認してください。	화면을 캡처하지 못했습니다. 선택한 영역을 확인하세요.	畫面擷取失敗，請檢查選取範圍。
+请先在 Windows 的语言选项中安装“{0}”的文字识别功能。	Install text recognition for {0} in Windows language options.	Windows の言語オプションで「{0}」の文字認識機能をインストールしてください。	Windows 언어 옵션에서 {0} 문자 인식 기능을 설치하세요.	請在 Windows 的語言選項中安裝「{0}」的文字辨識功能。
+屏译启动失败。	PingYi couldn’t start.	PingYi を起動できませんでした。	PingYi를 시작하지 못했습니다.	屏譯無法啟動。
+屏译	PingYi	PingYi	PingYi	屏譯
+本机识别模型不可用。请完整解压新版便携包，保留 ocr 文件夹。	Local OCR models are unavailable. Extract the entire new package, including the ocr folder.	文字認識モデルを使用できません。ocr フォルダーを含めて最新版をすべて展開してください。	로컬 문자 인식 모델을 사용할 수 없습니다. 최신 버전의 압축을 ocr 폴더까지 모두 풀어 주세요.	無法使用本機辨識模型。請完整解壓縮新版可攜包，保留 ocr 資料夾。
+未找到离线模型。请把 offline 文件夹放在屏译程序旁边。	Offline model missing. Place the offline folder next to the PingYi executable.	オフラインモデルがありません。offline フォルダーを PingYi の実行ファイルと同じ場所に置いてください。	오프라인 모델을 찾을 수 없습니다. PingYi 실행 파일과 같은 위치에 offline 폴더를 두세요.	找不到離線模型。請將 offline 資料夾放在屏譯執行檔旁。
+无法启动离线翻译引擎。	Couldn’t start the offline translator.	オフライン翻訳エンジンを起動できません。	오프라인 번역 엔진을 시작할 수 없습니다.	無法啟動離線翻譯引擎。
+离线翻译暂时不可用，请检查 offline 文件夹是否完整，或缩小区域后重试。	Offline translation is unavailable. Check the offline folder or try a smaller area.	オフライン翻訳を使用できません。offline フォルダーの内容を確認するか、範囲を狭めてください。	오프라인 번역을 사용할 수 없습니다. offline 폴더를 확인하거나 더 작은 영역을 선택하세요.	暫時無法離線翻譯。請檢查 offline 資料夾是否完整，或縮小範圍後再試一次。
+请填写 HTTPS 接口地址。本机服务也可以使用 http://localhost。	Use an HTTPS endpoint. Local services can also use http://localhost.	HTTPS の API アドレスを入力してください。ローカルなら http://localhost も使えます。	HTTPS 주소를 입력하세요. 로컬 서비스는 http://localhost도 사용할 수 있습니다.	請輸入 HTTPS API 網址。本機服務也可使用 http://localhost。
+请先在接口设置里填写 API Key。	Enter your API key in API settings.	API 設定で API キーを入力してください。	API 설정에서 API 키를 입력하세요.	請先在 API 設定中輸入 API 金鑰。
+API Key 含空格或无效字符，请重新复制。	The API key contains spaces or invalid characters. Copy it again.	API キーに空白または無効な文字が含まれています。もう一度コピーしてください。	API 키에 공백이나 올바르지 않은 문자가 있습니다. 다시 복사하세요.	API 金鑰含有空格或無效字元，請重新複製。
+请选择或填写模型名称。	Select a model or enter its name.	モデルを選択するか、名前を入力してください。	모델을 선택하거나 이름을 입력하세요.	請選取模型或輸入模型名稱。
+密钥无效或无权查看模型列表。请检查 API Key，也可以手填模型名称。	The key is invalid or can’t list models. Check your API key or enter a model name manually.	API キーが無効かモデル一覧を表示する権限がありません。キーを確認するか、モデル名を直接入力してください。	API 키가 올바르지 않거나 모델 목록을 볼 권한이 없습니다. 키를 확인하거나 모델 이름을 직접 입력하세요.	金鑰無效或沒有檢視模型清單的權限。請檢查 API 金鑰，或直接輸入模型名稱。
+未找到模型列表接口。请确认地址是否需要 /v1，或直接手填模型名称。	Model list endpoint not found. Check whether the URL needs /v1 or enter a model name manually.	モデル一覧の API が見つかりません。URL に /v1 が必要か確認するか、モデル名を直接入力してください。	모델 목록 주소를 찾을 수 없습니다. URL에 /v1이 필요한지 확인하거나 모델 이름을 직접 입력하세요.	找不到模型清單 API。請確認網址是否需要 /v1，或直接輸入模型名稱。
+获取模型过于频繁，请稍后再试。	Too many model list requests. Try again later.	モデル一覧の取得回数が多すぎます。しばらくしてからお試しください。	모델 목록을 너무 자주 요청했습니다. 잠시 후 다시 시도하세요.	取得模型清單的次數過多，請稍後再試。
+获取模型失败（HTTP {0}）。请检查接口地址，或直接手填模型名称。	Couldn’t fetch models (HTTP {0}). Check the URL or enter a model name manually.	モデルを取得できませんでした（HTTP {0}）。URL を確認するか、モデル名を直接入力してください。	모델을 불러오지 못했습니다(HTTP {0}). 주소를 확인하거나 모델 이름을 직접 입력하세요.	無法取得模型（HTTP {0}）。請檢查 API 網址，或直接輸入模型名稱。
+接口未返回可选模型。请检查账户权限，或直接手填模型名称。	The API returned no models. Check your account permissions or enter a model name manually.	モデルが見つかりません。アカウントの権限を確認するか、モデル名を直接入力してください。	API에서 모델을 반환하지 않았습니다. 계정 권한을 확인하거나 모델 이름을 직접 입력하세요.	API 未傳回可用的模型。請檢查帳號權限，或直接輸入模型名稱。
+获取模型超时。请检查网络，或直接手填模型名称。	Model list request timed out. Check your connection or enter a model name manually.	モデル一覧の取得がタイムアウトしました。接続を確認するか、モデル名を直接入力してください。	모델 목록 요청 시간이 초과되었습니다. 연결 상태를 확인하거나 모델 이름을 직접 입력하세요.	取得模型清單逾時。請檢查網路連線，或直接輸入模型名稱。
+无法获取模型列表。请检查接口地址和网络，或直接手填模型名称。	Couldn’t fetch the model list. Check the URL and connection or enter a model name manually.	モデル一覧を取得できません。URL と接続を確認するか、モデル名を直接入力してください。	모델 목록을 불러올 수 없습니다. 주소와 연결 상태를 확인하거나 모델 이름을 직접 입력하세요.	無法取得模型清單。請檢查 API 網址與網路連線，或直接輸入模型名稱。
+无法读取服务商的模型列表，请直接手填模型名称。	Couldn’t read the model list. Enter a model name manually.	モデル一覧を読み取れません。モデル名を直接入力してください。	모델 목록을 읽을 수 없습니다. 모델 이름을 직접 입력하세요.	無法讀取服務商的模型清單，請直接輸入模型名稱。
+请选择支持的译文语言。	Select a supported target language.	対応している翻訳先の言語を選択してください。	지원하는 번역 언어를 선택하세요.	請選取支援的譯文語言。
+密钥无效或无权使用该模型。请检查 API Key。	The API key is invalid or has no access to this model. Check your key.	API キーが無効かこのモデルを使う権限がありません。キーを確認してください。	API 키가 올바르지 않거나 이 모델을 사용할 권한이 없습니다. 키를 확인하세요.	金鑰無效或沒有使用此模型的權限。請檢查 API 金鑰。
+接口余额不足。请检查账户或切回离线翻译。	Insufficient API credit. Check your account or switch to offline translation.	API の残高不足です。アカウントを確認するか、オフライン翻訳に切り替えてください。	API 잔액이 부족합니다. 계정을 확인하거나 오프라인 번역으로 전환하세요.	API 餘額不足。請檢查帳號或切換至離線翻譯。
+接口限流，请降低刷新频率或稍后再试。	API rate limit reached. Refresh less often or try again later.	API の利用制限に達しました。更新間隔を長くするか、しばらくしてからお試しください。	API 요청 한도에 도달했습니다. 새로 고침 간격을 늘리거나 잠시 후 다시 시도하세요.	已達 API 請求上限。請延長重新整理的間隔或稍後再試。
+接口返回 HTTP {0}，请检查地址与模型名称。	The API returned HTTP {0}. Check the URL and model name.	API が HTTP {0} を返しました。URL とモデル名を確認してください。	API에서 HTTP {0} 응답이 왔습니다. 주소와 모델 이름을 확인하세요.	API 傳回 HTTP {0}，請檢查網址與模型名稱。
+翻译超时，请检查网络或缩小识别区域。	Translation timed out. Check your connection or try a smaller area.	翻訳がタイムアウトしました。接続を確認するか、範囲を狭めてください。	번역 요청 시간이 초과되었습니다. 연결 상태를 확인하거나 더 작은 영역을 선택하세요.	翻譯逾時，請檢查網路連線或縮小辨識範圍。
+无法连接翻译接口，请检查地址和网络。	Can’t reach the translation API. Check the URL and your connection.	翻訳 API に接続できません。URL と接続を確認してください。	번역 API에 연결할 수 없습니다. 주소와 연결 상태를 확인하세요.	無法連上翻譯 API，請檢查網址與網路連線。
+接口没有返回对应的译文列表。请换用支持 Chat Completions 的模型。	The API didn’t return the expected translations. Try a model that supports Chat Completions.	API から正しい形式の訳文を取得できませんでした。Chat Completions 対応のモデルをお試しください。	API에서 올바른 번역 목록을 반환하지 않았습니다. Chat Completions를 지원하는 모델을 사용하세요.	API 未傳回對應的譯文清單。請改用支援 Chat Completions 的模型。
+所选屏幕已断开，请重新框选。	The selected display was disconnected. Select a new area.	選択した画面の接続が切れました。範囲を選び直してください。	선택한 화면의 연결이 끊겼습니다. 영역을 다시 선택하세요.	所選螢幕已中斷連線，請重新框選。
+已清空并暂停	Cleared and paused	消去して一時停止	지우고 일시 정지	已清除並暫停
+已暂停	Paused	一時停止中	일시 정지	已暫停
+请刷新重试	Refresh to retry	更新して再試行	새로 고침으로 재시도	請重新整理後再試
+松开翻译	Release to translate	離すと翻訳	놓으면 번역	放開以翻譯
+保留上次译文	Previous result kept	前回の訳文を保持	이전 번역 유지	保留上次譯文
+留驻 {0} 处	{0} pinned	{0} 件を固定	{0}개 고정	保留 {0} 處
+已译 {0} 处	{0} translated	{0} 件を翻訳	{0}개 번역	已翻譯 {0} 處
+等待停稳	Hold pointer still	マウスの停止待ち	포인터 정지 대기	等待滑鼠停穩
+识别中…	Scanning…	認識中…	인식 중…	辨識中…
+翻译中…	Translating…	翻訳中…	번역 중…	翻譯中…
+未识别到可译文字	No text to translate	翻訳する文字なし	번역할 텍스트 없음	找不到可翻譯的文字
+无可用译文	No translation	訳文なし	번역 결과 없음	沒有可用譯文
+识别或翻译未能完成。请重新框选，或检查语言包和翻译设置。	Couldn’t read or translate the text. Select the area again or check the language pack and translation settings.	文字認識または翻訳に失敗しました。範囲を選び直すか、言語パックと翻訳設定を確認してください。	문자를 인식하거나 번역할 수 없습니다. 영역을 다시 선택하거나 언어 팩과 번역 설정을 확인하세요.	無法完成辨識或翻譯。請重新框選，或檢查語言套件與翻譯設定。
+右键	Right-click	右クリック	마우스 오른쪽 버튼	滑鼠右鍵
+单击选择这块屏幕    ·    {0} 取消	Click to choose this display    ·    {0} to cancel	クリックでこの画面を選択    ·    {0} でキャンセル	클릭하여 이 화면 선택    ·    {0} 누르면 취소	點選這個螢幕    ·    {0} 取消
+拖动框选翻译区域    ·    {0} 取消	Drag to select an area    ·    {0} to cancel	ドラッグで範囲を選択    ·    {0} でキャンセル	드래그하여 번역 영역 선택    ·    {0} 누르면 취소	拖曳以框選翻譯區域    ·    {0} 取消
+{0} × {1}    ·    松开鼠标开始翻译	{0} × {1}    ·    Release to translate	{0} × {1}    ·    離すと翻訳	{0} × {1}    ·    놓으면 번역	{0} × {1}    ·    放開滑鼠開始翻譯
+结束	Stop	終了	종료	結束
+刷新	Refresh	更新	새로 고침	重新整理

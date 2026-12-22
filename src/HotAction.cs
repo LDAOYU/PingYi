@@ -6,5 +6,5 @@ internal enum HotAction
     Clear, Keep, DisplayOptions, Find, Quit,
     CancelPick, Language, Engine, Interval, Background, GetModels, TestApi, ShowSize, Automatic, Frame, Defaults, Save,
     Orientation, TinyText, SmallScale, DynamicRefresh, PersistCache, ClearCache, FindNext, FindPrevious, FindClose,
-    TargetLanguage, SwapLanguages
+    TargetLanguage, SwapLanguages, UiLanguage
 }

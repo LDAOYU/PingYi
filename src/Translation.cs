@@ -78,7 +78,7 @@ internal sealed class Offline : IDisposable
         if (worker is null || worker.HasExited)
         {
             Dispose();
-            if (!File.Exists(PathToProgram)) throw new InvalidOperationException("未找到离线模型。请把 offline 文件夹放在屏译程序旁边。");
+            if (!File.Exists(PathToProgram)) throw new InvalidOperationException(Ui.T("未找到离线模型。请把 offline 文件夹放在屏译程序旁边。"));
             var utf8 = new UTF8Encoding(false);
             var info = new ProcessStartInfo(PathToProgram)
             {
@@ -91,7 +91,7 @@ internal sealed class Offline : IDisposable
                 StandardInputEncoding = utf8,
                 StandardOutputEncoding = utf8
             };
-            worker = Process.Start(info) ?? throw new InvalidOperationException("无法启动离线翻译引擎。");
+            worker = Process.Start(info) ?? throw new InvalidOperationException(Ui.T("无法启动离线翻译引擎。"));
             worker.ErrorDataReceived += (_, _) => { };
             worker.BeginErrorReadLine();
         }
@@ -111,7 +111,7 @@ internal sealed class Offline : IDisposable
         catch (Exception ex) when (!token.IsCancellationRequested)
         {
             Dispose();
-            throw new InvalidOperationException("离线翻译暂时不可用，请检查 offline 文件夹是否完整，或缩小区域后重试。", ex);
+            throw new InvalidOperationException(Ui.T("离线翻译暂时不可用，请检查 offline 文件夹是否完整，或缩小区域后重试。"), ex);
         }
     }
     public void Dispose()
@@ -140,10 +140,10 @@ internal static class Remote
         const string chat = "/chat/completions";
         if (!Uri.TryCreate(settings.Endpoint.Trim(), UriKind.Absolute, out var uri) || uri.UserInfo != "" || uri.Query != "" ||
             uri.Fragment != "" || !(uri.Scheme == "https" || (uri.Scheme == "http" && uri.IsLoopback)))
-            throw new InvalidOperationException("请填写 HTTPS 接口地址。本机服务也可以使用 http://localhost。");
-        if (!uri.IsLoopback && string.IsNullOrWhiteSpace(settings.ApiKey)) throw new InvalidOperationException("请先在接口设置里填写 API Key。");
+            throw new InvalidOperationException(Ui.T("请填写 HTTPS 接口地址。本机服务也可以使用 http://localhost。"));
+        if (!uri.IsLoopback && string.IsNullOrWhiteSpace(settings.ApiKey)) throw new InvalidOperationException(Ui.T("请先在接口设置里填写 API Key。"));
         if (settings.ApiKey.Trim().Any(c => c < 33 || c > 126))
-            throw new InvalidOperationException("API Key 含空格或无效字符，请重新复制。");
+            throw new InvalidOperationException(Ui.T("API Key 含空格或无效字符，请重新复制。"));
 
         string url = uri.AbsoluteUri.TrimEnd('/');
         if (url.EndsWith(chat, StringComparison.OrdinalIgnoreCase)) url = url[..^chat.Length];
@@ -154,7 +154,7 @@ internal static class Remote
     internal static Uri Validate(Settings settings)
     {
         var address = BaseAddress(settings);
-        if (string.IsNullOrWhiteSpace(settings.Model)) throw new InvalidOperationException("请选择或填写模型名称。");
+        if (string.IsNullOrWhiteSpace(settings.Model)) throw new InvalidOperationException(Ui.T("请选择或填写模型名称。"));
         return new Uri(address + "/chat/completions");
     }
 
@@ -180,10 +180,10 @@ internal static class Remote
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException(response.StatusCode switch
                 {
-                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "密钥无效或无权查看模型列表。请检查 API Key，也可以手填模型名称。",
-                    HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed => "未找到模型列表接口。请确认地址是否需要 /v1，或直接手填模型名称。",
-                    HttpStatusCode.TooManyRequests => "获取模型过于频繁，请稍后再试。",
-                    _ => $"获取模型失败（HTTP {(int)response.StatusCode}）。请检查接口地址，或直接手填模型名称。"
+                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => Ui.T("密钥无效或无权查看模型列表。请检查 API Key，也可以手填模型名称。"),
+                    HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed => Ui.T("未找到模型列表接口。请确认地址是否需要 /v1，或直接手填模型名称。"),
+                    HttpStatusCode.TooManyRequests => Ui.T("获取模型过于频繁，请稍后再试。"),
+                    _ => Ui.F("获取模型失败（HTTP {0}）。请检查接口地址，或直接手填模型名称。", (int)response.StatusCode)
                 });
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
@@ -206,12 +206,12 @@ internal static class Remote
                 if (name.Length is 0 or > 256 || name.Any(char.IsControl) || EchoesKey(name, key)) continue;
                 if (seen.Add(name)) ids.Add(name);
             }
-            if (ids.Count == 0) throw new InvalidOperationException("接口未返回可选模型。请检查账户权限，或直接手填模型名称。");
+            if (ids.Count == 0) throw new InvalidOperationException(Ui.T("接口未返回可选模型。请检查账户权限，或直接手填模型名称。"));
             return ids.ToArray();
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new InvalidOperationException("获取模型超时。请检查网络，或直接手填模型名称。"); }
-        catch (HttpRequestException) { throw new InvalidOperationException("无法获取模型列表。请检查接口地址和网络，或直接手填模型名称。"); }
-        catch (JsonException) { throw new InvalidOperationException("无法读取服务商的模型列表，请直接手填模型名称。"); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new InvalidOperationException(Ui.T("获取模型超时。请检查网络，或直接手填模型名称。")); }
+        catch (HttpRequestException) { throw new InvalidOperationException(Ui.T("无法获取模型列表。请检查接口地址和网络，或直接手填模型名称。")); }
+        catch (JsonException) { throw new InvalidOperationException(Ui.T("无法读取服务商的模型列表，请直接手填模型名称。")); }
     }
 
     internal static Task<string[]> TranslateAsync(Settings settings, IReadOnlyList<SourceLine> work, CancellationToken token)
@@ -234,7 +234,7 @@ internal static class Remote
     {
         var uri = Validate(settings);
         var target = TranslationLanguage.Match(settings.TargetLanguage)
-            ?? throw new InvalidOperationException("请选择支持的译文语言。");
+            ?? throw new InvalidOperationException(Ui.T("请选择支持的译文语言。"));
         string direction = settings.Language == MixedText.Auto
             ? "Detect the source language of each string independently. One array can contain English, Japanese, Korean and Chinese. Translate each string"
             : "Translate each string in the JSON array from " + (TranslationLanguage.Match(settings.Language)?.EnglishName
@@ -261,10 +261,10 @@ internal static class Remote
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException(response.StatusCode switch
                 {
-                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "密钥无效或无权使用该模型。请检查 API Key。",
-                    HttpStatusCode.PaymentRequired => "接口余额不足。请检查账户或切回离线翻译。",
-                    HttpStatusCode.TooManyRequests => "接口限流，请降低刷新频率或稍后再试。",
-                    _ => $"接口返回 HTTP {(int)response.StatusCode}，请检查地址与模型名称。"
+                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => Ui.T("密钥无效或无权使用该模型。请检查 API Key。"),
+                    HttpStatusCode.PaymentRequired => Ui.T("接口余额不足。请检查账户或切回离线翻译。"),
+                    HttpStatusCode.TooManyRequests => Ui.T("接口限流，请降低刷新频率或稍后再试。"),
+                    _ => Ui.F("接口返回 HTTP {0}，请检查地址与模型名称。", (int)response.StatusCode)
                 });
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
             var text = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
@@ -275,9 +275,9 @@ internal static class Remote
             if (result?.Length != lines.Length || result.Any(s => s == null || s.Length > 650 || EchoesKey(s, settings.ApiKey.Trim()))) throw new JsonException();
             return result;
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new InvalidOperationException("翻译超时，请检查网络或缩小识别区域。"); }
-        catch (HttpRequestException) { throw new InvalidOperationException("无法连接翻译接口，请检查地址和网络。"); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new InvalidOperationException(Ui.T("翻译超时，请检查网络或缩小识别区域。")); }
+        catch (HttpRequestException) { throw new InvalidOperationException(Ui.T("无法连接翻译接口，请检查地址和网络。")); }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or IndexOutOfRangeException)
-        { throw new InvalidOperationException("接口没有返回对应的译文列表。请换用支持 Chat Completions 的模型。"); }
+        { throw new InvalidOperationException(Ui.T("接口没有返回对应的译文列表。请换用支持 Chat Completions 的模型。")); }
     }
 }

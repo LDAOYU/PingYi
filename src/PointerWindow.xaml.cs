@@ -27,7 +27,8 @@ public partial class PointerWindow : Window
         Pair(Radius, RadiusValue);
         Pair(BoxWidth, WidthValue);
         Pair(BoxHeight, HeightValue);
-        ShortcutHint.Text = $"按住 {(string.IsNullOrWhiteSpace(shortcut) ? "重定位快捷键" : shortcut)} 预览新位置，松开后翻译。";
+        ShortcutHint.Text = Ui.F("按住 {0} 预览新位置，松开后翻译。",
+            string.IsNullOrWhiteSpace(shortcut) ? Ui.T("重定位快捷键") : shortcut);
         AutoMove.Checked += (_, _) => UpdateBehavior();
         AutoMove.Unchecked += (_, _) => UpdateBehavior();
         LoadValues(settings);
@@ -45,8 +46,9 @@ public partial class PointerWindow : Window
 
     private void UpdateBehavior()
     {
-        Behavior.Text = "开启鼠标圈后，鼠标首次停稳时自动翻译。翻译后可在框内自由移动，" +
-            (AutoMove.IsChecked == true ? "移出框并再次停稳后更新译文。" : "只有使用快捷键才会切换翻译区域。");
+        Behavior.Text = AutoMove.IsChecked == true
+            ? Ui.T("开启鼠标圈后，鼠标首次停稳时自动翻译。翻译后可在框内自由移动，移出框并再次停稳后更新译文。")
+            : Ui.T("开启鼠标圈后，鼠标首次停稳时自动翻译。翻译后可在框内自由移动，只有使用快捷键才会切换翻译区域。");
     }
 
     protected override void OnClosed(EventArgs e)
@@ -80,7 +82,8 @@ public partial class PointerWindow : Window
             int width = Math.Min((int)BoxWidth.Value, screen.Bounds.Width);
             int height = Math.Min((int)BoxHeight.Value, screen.Bounds.Height);
             bool limited = width < BoxWidth.Value || height < BoxHeight.Value;
-            PreviewInfo.Text = (limited ? "受当前屏幕限制，实际 " : "") + $"{width} × {height} 像素";
+            PreviewInfo.Text = limited ? Ui.F("受当前屏幕限制，实际 {0} × {1} 像素", width, height)
+                : Ui.F("{0} × {1} 像素", width, height);
             PreviewInfo.Foreground = limited ? Native.Ink("#9C5413") : (Brush)FindResource("Green");
             if (ShowPreview.IsChecked != true) return;
 
@@ -166,7 +169,8 @@ public partial class PointerWindow : Window
         {
             if (Parse(slider, input, out _)) continue;
             Note.Visibility = Visibility.Visible;
-            Note.Text = $"请填写 {input.ToolTip}。" + (slider == Delay ? "最多保留一位小数。" : "请使用整数。");
+            Note.Text = slider == Delay ? Ui.F("请填写 {0}。最多保留一位小数。", input.ToolTip)
+                : Ui.F("请填写 {0}。请使用整数。", input.ToolTip);
             input.Focus();
             input.SelectAll();
             return;
@@ -181,7 +185,7 @@ public partial class PointerWindow : Window
             PointerAutoMove = AutoMove.IsChecked == true
         };
         try { value.Save(!string.IsNullOrEmpty(value.SavedKey)); }
-        catch { Note.Text = "设置保存失败，请检查用户文件夹写入权限。"; Note.Visibility = Visibility.Visible; return; }
+        catch { Note.Text = Ui.T("设置保存失败，请检查用户文件夹写入权限。"); Note.Visibility = Visibility.Visible; return; }
         Result = value;
         DialogResult = true;
     }
@@ -256,7 +260,7 @@ internal sealed class PointerPreview : DesktopWindow
         }
         if (free.Width >= 86 && free.Height >= 36)
         {
-            var label = Native.Label($"{Region.Width} × {Region.Height} 像素", 14 * scale, Mint);
+            var label = Native.Label(Ui.F("{0} × {1} 像素", Region.Width, Region.Height), 14 * scale, Mint);
             if (label.Width + 34 * scale > free.Width || label.Height + 24 * scale > free.Height)
                 label = Native.Label($"{Region.Width}×{Region.Height}", 11, Mint);
             var badge = new Rect(0, 0, label.Width + 20, label.Height + 10);

@@ -23,4 +23,6 @@
   <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv"/>
  </ItemGroup>
  <Import Project="..\..\src\AutoOcr.props" />
+ <Import Project="..\..\src\Ui.props" />
+ <PropertyGroup><Version>1.13.0</Version></PropertyGroup>
 </Project>

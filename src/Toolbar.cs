@@ -11,7 +11,8 @@ namespace PingYi;
 internal sealed class Toolbar : Window
 {
     private readonly TextBlock status;
-    private readonly Button pause;
+    private readonly Button pause, reload, stop;
+    private string language = "";
     private readonly Area region;
     private readonly Area work;
 
@@ -20,7 +21,6 @@ internal sealed class Toolbar : Window
         this.region = region;
         work = Forms.Screen.FromRectangle(region).WorkingArea;
         WindowStyle = WindowStyle.None;
-        FontFamily = new FontFamily("Microsoft YaHei UI");
         FontSize = 12;
         ShowActivated = false;
         ShowInTaskbar = false;
@@ -28,24 +28,25 @@ internal sealed class Toolbar : Window
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
-        Width = 252;
         Height = 36;
         Left = region.X;
         Top = region.Y;
         var panel = new StackPanel {Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center};
-        status = new TextBlock { Text="识别中…", Foreground=Native.Ink("#8CEFD6"), Width=94, VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center };
+        status = new TextBlock { Foreground=Native.Ink("#8CEFD6"), VerticalAlignment=VerticalAlignment.Center,
+            TextAlignment=TextAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis };
         panel.Children.Add(status);
         panel.Children.Add(new Border{ Width=1,Height=13,Background=Native.Ink("#426071") });
-        Button Add(string label, Action click)
+        Button Add(Action click)
         {
-            var b = new Button { Content = label, Width=50, Padding=new Thickness(2,4,2,4), Foreground=Brushes.White };
+            var b = new Button { Padding=new Thickness(2,4,2,4), Foreground=Brushes.White };
             b.Click += (_, _) => click();
             panel.Children.Add(b);
             return b;
         }
-        pause = Add("原文", toggle);
-        Add("刷新", refresh);
-        Add("结束", end);
+        pause = Add(toggle);
+        reload = Add(refresh);
+        stop = Add(end);
+        Status(Ui.T("识别中…"),false);
         Content = new Border { Background=Native.Ink("#FA142C38"), BorderBrush=Native.Ink("#506371"), BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(9), Child = panel };
         SourceInitialized += (_,_) =>
         {
@@ -78,5 +79,25 @@ internal sealed class Toolbar : Window
         Native.SetWindowPos(new WindowInteropHelper(this).Handle,-1,left,top,w,h,0x10);
         Opacity = 1;
     }
-    public void Status(string s, bool paused) { status.Text = s; pause.Content = paused ? "译文" : "原文"; }
+    public void Status(string s, bool paused)
+    {
+        if (language != Ui.Current)
+        {
+            language = Ui.Current;
+            FontFamily = CaptionPainter.FontFor(language).FontFamily;
+            // Reserve room for both states so pausing never moves the buttons.
+            double ButtonWidth(string label) => Math.Max(50,
+                Math.Ceiling(Native.Label(label,FontSize,Brushes.White).Width) + 20);
+            pause.Width = Math.Max(ButtonWidth(Ui.T("原文")),ButtonWidth(Ui.T("译文")));
+            reload.Content = Ui.T("刷新");
+            stop.Content = Ui.T("结束");
+            reload.Width = ButtonWidth((string)reload.Content);
+            stop.Width = ButtonWidth((string)stop.Content);
+            status.Width = language switch { "en"=>152, "ja" or "ko"=>132, _=>108 };
+            Width = status.Width + pause.Width + reload.Width + stop.Width + 8;
+            Position();
+        }
+        status.Text = s;
+        pause.Content = paused ? Ui.T("译文") : Ui.T("原文");
+    }
 }

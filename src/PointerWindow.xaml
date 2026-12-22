@@ -1,5 +1,5 @@
 <Window x:Class="PingYi.PointerWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="鼠标圈设置" Style="{StaticResource Shell}" Width="476" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+        Title="{DynamicResource ui.鼠标圈设置}" Style="{StaticResource Shell}" Width="534" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
  <Window.Resources>
   <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
    <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -59,54 +59,55 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="24,0,24,23">
    <Grid Height="66" Background="Transparent" MouseLeftButtonDown="Drag">
-    <TextBlock Text="鼠标圈设置" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
-    <Button HorizontalAlignment="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8BB;" FontSize="13" IsCancel="True" Height="32" Width="36"/>
+    <TextBlock Text="{DynamicResource ui.鼠标圈设置}" VerticalAlignment="Center" FontWeight="Bold" FontSize="19"/>
+    <Button HorizontalAlignment="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8BB;" FontSize="13" IsCancel="True" Height="32" Width="36"
+            ToolTip="{DynamicResource ui.关闭并放弃修改}" AutomationProperties.Name="{DynamicResource ui.关闭并放弃修改}"/>
    </Grid>
    <Border Background="#E6F3F0" CornerRadius="9" Padding="14,12">
     <TextBlock x:Name="Behavior" TextWrapping="Wrap" FontSize="13" LineHeight="21" Foreground="#255E55"/>
    </Border>
    <Grid Margin="0,14,0,10">
     <Grid.ColumnDefinitions>
-     <ColumnDefinition Width="76"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="42"/>
+     <ColumnDefinition Width="112"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="50"/>
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
      <RowDefinition Height="52"/><RowDefinition Height="52"/><RowDefinition Height="52"/><RowDefinition Height="52"/>
     </Grid.RowDefinitions>
-    <TextBlock Text="停留时间" VerticalAlignment="Center"/>
-    <Slider x:Name="Delay" Grid.Column="1" Minimum="0.1" Maximum="10" TickFrequency="0.1" SmallChange="0.1" LargeChange="0.5" AutomationProperties.Name="停留时间（秒）"/>
-    <Border Grid.Column="2" Style="{StaticResource Field}"><TextBox x:Name="DelayValue" ToolTip="0.1 至 10 秒"/></Border>
-    <TextBlock Grid.Column="3" Text="秒" Style="{StaticResource Unit}"/>
-    <TextBlock Text="防抖半径" Grid.Row="1" VerticalAlignment="Center" ToolTip="等待停稳时，半径内的轻微移动不会重新计时。"/>
-    <Slider x:Name="Radius" Grid.Row="1" Grid.Column="1" Minimum="2" Maximum="80" SmallChange="1" LargeChange="5" AutomationProperties.Name="防抖半径（像素）" ToolTip="等待停稳时，半径内的轻微移动不会重新计时。"/>
-    <Border Grid.Column="2" Grid.Row="1" Style="{StaticResource Field}"><TextBox x:Name="RadiusValue" ToolTip="2 至 80 像素"/></Border>
-    <TextBlock Grid.Column="3" Grid.Row="1" Text="像素" Style="{StaticResource Unit}"/>
-    <TextBlock Text="框宽" Grid.Row="2" VerticalAlignment="Center"/>
-    <Slider x:Name="BoxWidth" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="2560" SmallChange="10" LargeChange="100" AutomationProperties.Name="框宽（像素）"/>
-    <Border Grid.Column="2" Grid.Row="2" Style="{StaticResource Field}"><TextBox x:Name="WidthValue" ToolTip="100 至 2560 像素"/></Border>
-    <TextBlock Grid.Column="3" Grid.Row="2" Text="像素" Style="{StaticResource Unit}"/>
-    <TextBlock Text="框高" Grid.Row="3" VerticalAlignment="Center"/>
-    <Slider x:Name="BoxHeight" Grid.Row="3" Grid.Column="1" Minimum="60" Maximum="1600" SmallChange="10" LargeChange="100" AutomationProperties.Name="框高（像素）"/>
-    <Border Grid.Column="2" Grid.Row="3" Style="{StaticResource Field}"><TextBox x:Name="HeightValue" ToolTip="60 至 1600 像素"/></Border>
-    <TextBlock Grid.Column="3" Grid.Row="3" Text="像素" Style="{StaticResource Unit}"/>
+    <TextBlock Text="{DynamicResource ui.停留时间}" VerticalAlignment="Center"/>
+    <Slider x:Name="Delay" Grid.Column="1" Minimum="0.1" Maximum="10" TickFrequency="0.1" SmallChange="0.1" LargeChange="0.5" AutomationProperties.Name="{DynamicResource ui.停留时间（秒）}"/>
+    <Border Grid.Column="2" Style="{StaticResource Field}"><TextBox x:Name="DelayValue" ToolTip="{DynamicResource 'ui.0.1 至 10 秒'}"/></Border>
+    <TextBlock Grid.Column="3" Text="{DynamicResource ui.秒}" Style="{StaticResource Unit}"/>
+    <TextBlock Text="{DynamicResource ui.防抖半径}" Grid.Row="1" VerticalAlignment="Center" ToolTip="{DynamicResource ui.等待停稳时，半径内的轻微移动不会重新计时。}"/>
+    <Slider x:Name="Radius" Grid.Row="1" Grid.Column="1" Minimum="2" Maximum="80" SmallChange="1" LargeChange="5" AutomationProperties.Name="{DynamicResource ui.防抖半径（像素）}" ToolTip="{DynamicResource ui.等待停稳时，半径内的轻微移动不会重新计时。}"/>
+    <Border Grid.Column="2" Grid.Row="1" Style="{StaticResource Field}"><TextBox x:Name="RadiusValue" ToolTip="{DynamicResource 'ui.2 至 80 像素'}"/></Border>
+    <TextBlock Grid.Column="3" Grid.Row="1" Text="{DynamicResource ui.像素}" Style="{StaticResource Unit}"/>
+    <TextBlock Text="{DynamicResource ui.框宽}" Grid.Row="2" VerticalAlignment="Center"/>
+    <Slider x:Name="BoxWidth" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="2560" SmallChange="10" LargeChange="100" AutomationProperties.Name="{DynamicResource ui.框宽（像素）}"/>
+    <Border Grid.Column="2" Grid.Row="2" Style="{StaticResource Field}"><TextBox x:Name="WidthValue" ToolTip="{DynamicResource 'ui.100 至 2560 像素'}"/></Border>
+    <TextBlock Grid.Column="3" Grid.Row="2" Text="{DynamicResource ui.像素}" Style="{StaticResource Unit}"/>
+    <TextBlock Text="{DynamicResource ui.框高}" Grid.Row="3" VerticalAlignment="Center"/>
+    <Slider x:Name="BoxHeight" Grid.Row="3" Grid.Column="1" Minimum="60" Maximum="1600" SmallChange="10" LargeChange="100" AutomationProperties.Name="{DynamicResource ui.框高（像素）}"/>
+    <Border Grid.Column="2" Grid.Row="3" Style="{StaticResource Field}"><TextBox x:Name="HeightValue" ToolTip="{DynamicResource 'ui.60 至 1600 像素'}"/></Border>
+    <TextBlock Grid.Column="3" Grid.Row="3" Text="{DynamicResource ui.像素}" Style="{StaticResource Unit}"/>
    </Grid>
    <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,10">
     <DockPanel>
-     <CheckBox x:Name="ShowPreview" IsChecked="True" Content="预览实际大小" ToolTip="仅在设置期间显示预览框，不会识别或翻译文字。"/>
+     <CheckBox x:Name="ShowPreview" IsChecked="True" Content="{DynamicResource ui.预览实际大小}" ToolTip="{DynamicResource ui.仅在设置期间显示预览框，不会识别或翻译文字。}"/>
      <TextBlock x:Name="PreviewInfo" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap"
                 Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Green}"/>
     </DockPanel>
    </Border>
    <Grid Margin="0,16,0,0">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-    <CheckBox x:Name="AutoMove" Content="移出框后自动翻译"/>
-    <CheckBox x:Name="Frame" Grid.Column="1" Content="用四角标记显示翻译范围"/>
+    <CheckBox x:Name="AutoMove" Content="{DynamicResource ui.移出框后自动翻译}"/>
+    <CheckBox x:Name="Frame" Grid.Column="1" Content="{DynamicResource ui.用四角标记显示翻译范围}"/>
    </Grid>
    <TextBlock x:Name="ShortcutHint" TextWrapping="Wrap" FontSize="12" LineHeight="18" Foreground="{StaticResource Dim}" Margin="0,12,0,0"/>
    <TextBlock x:Name="Note" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="#9C5413" Margin="0,6,0,0"/>
    <Grid Margin="0,18,0,0">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-    <Button x:Name="Defaults" Style="{StaticResource Light}" Click="Reset" Content="恢复默认"/>
-    <Button x:Name="Apply" Grid.Column="2" Style="{StaticResource Primary}" Click="Save" Content="保存设置"/>
+    <Button x:Name="Defaults" Style="{StaticResource Light}" Click="Reset" Content="{DynamicResource ui.恢复默认}"/>
+    <Button x:Name="Apply" Grid.Column="2" Style="{StaticResource Primary}" Click="Save" Content="{DynamicResource ui.保存设置}"/>
    </Grid>
   </StackPanel>
  </ScrollViewer>

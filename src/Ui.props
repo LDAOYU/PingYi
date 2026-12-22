@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Locales\*.tsv" LogicalName="PingYi.Locales.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -46,7 +46,7 @@ public partial class FindWindow : Window
     internal void ShowMatch(int current, int total, string original, string translation)
     {
         bool found = total > 0 && current > 0;
-        Count.Text = found ? $"{current} / {total}" : string.IsNullOrWhiteSpace(Query.Text) ? "" : "未找到";
+        Count.Text = found ? $"{current} / {total}" : string.IsNullOrWhiteSpace(Query.Text) ? "" : Ui.T("未找到");
         Previous.IsEnabled = Next.IsEnabled = found;
         Preview.Visibility = found ? Visibility.Visible : Visibility.Collapsed;
         if (!found) target = Area.Empty;

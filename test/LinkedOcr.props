@@ -4,4 +4,5 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\src\Auto*.cs"/>
   </ItemGroup>
   <Import Project="..\src\AutoOcr.props" />
+  <Import Project="LinkedUi.props" />
 </Project>

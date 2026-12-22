@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\ScreenCache.cs" />
+    <Compile Include="..\..\src\UiResources.cs" />
     <Compile Include="..\..\src\Oriented*.cs" />
     <Compile Include="..\..\src\CaptionPainter.cs"/>
     <Compile Include="..\..\src\HotAction.cs;..\..\src\Hotkeys.cs;..\..\src\HotkeyWindow.xaml.cs;..\..\src\Windows.cs;..\..\src\Settings.cs;..\..\src\ScreenReader.cs" />

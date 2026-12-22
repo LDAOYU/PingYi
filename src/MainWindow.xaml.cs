@@ -37,13 +37,14 @@ public partial class MainWindow : Window
     private Toolbar? toolbar;
     private FindWindow? finder;
 
-    public MainWindow()
+    private void PopulateLanguages()
     {
-        InitializeComponent();
-        MaxHeight = Math.Max(400,SystemParameters.WorkArea.Height - 20);
+        tags.Clear();
+        LanguageList.Items.Clear();
+        TargetList.Items.Clear();
         var installed = ScreenReader.Languages();
         tags.Add(MixedText.Auto);
-        LanguageList.Items.Add("自动识别 · 中英日韩");
+        LanguageList.Items.Add(Ui.T("自动识别 · 中英日韩"));
         // Present the same choices on every machine. Retain installed
         // regional variants, extra Windows languages and existing cache tags.
         foreach (var language in TranslationLanguage.Choices)
@@ -52,12 +53,12 @@ public partial class MainWindow : Window
             if (variants.Length==0)
             {
                 tags.Add(language.SourceTag);
-                LanguageList.Items.Add(language.Name);
+                LanguageList.Items.Add(Ui.T(language.Name));
             }
             foreach (var (tag,_) in variants)
             {
                 tags.Add(tag);
-                LanguageList.Items.Add(variants.Length>1 ? $"{language.Name} · {tag}" : language.Name);
+                LanguageList.Items.Add(variants.Length>1 ? $"{Ui.T(language.Name)} · {tag}" : Ui.T(language.Name));
             }
         }
         foreach (var (tag,name) in installed.Where(l=>TranslationLanguage.Match(l.Tag)==null))
@@ -65,12 +66,35 @@ public partial class MainWindow : Window
             tags.Add(tag);
             LanguageList.Items.Add(name);
         }
-        foreach (var target in TranslationLanguage.Choices) TargetList.Items.Add(target.Name);
+        foreach (var target in TranslationLanguage.Choices) TargetList.Items.Add(Ui.T(target.Name));
         TargetList.SelectedIndex = Array.FindIndex(TranslationLanguage.Choices,t => t.Tag == config.TargetLanguage);
         int original = tags.FindIndex(tag => tag.Equals(config.Language,StringComparison.OrdinalIgnoreCase));
         if (original < 0 && TranslationLanguage.Match(config.Language) is { } saved)
             original = tags.FindIndex(tag => TranslationLanguage.Match(tag) == saved);
         LanguageList.SelectedIndex = Math.Max(0,original);
+    }
+
+    private void ApplyLanguage()
+    {
+        UiResources.Apply(config.UiLanguage);
+        updatingPair = true;
+        try { PopulateLanguages(); }
+        finally { updatingPair = false; }
+        foreach (var item in commands.Values) item.Text=Ui.T((string)item.Tag!);
+        if (session==null) tray.Text=Ui.T("屏译 · 单击打开面板");
+        else session.Report();
+        if (keys.Errors.Count>0) keys.Register(config.Shortcuts);
+        ShowKeys();
+        UpdateDemo();
+    }
+
+    public MainWindow()
+    {
+        UiResources.Apply(config.UiLanguage);
+        InitializeComponent();
+        VersionLabel.Text = "v" + typeof(MainWindow).Assembly.GetName().Version?.ToString(2);
+        MaxHeight = Math.Max(400,SystemParameters.WorkArea.Height - 20);
+        PopulateLanguages();
         IntervalList.SelectedIndex = Math.Clamp(config.Refresh,0,3);
         StyleList.SelectedIndex = Math.Clamp(config.Style,0,2);
         EngineList.SelectedIndex = config.Online ? 1 : 0;
@@ -87,8 +111,12 @@ public partial class MainWindow : Window
 
         icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application;
         menu = new Forms.ContextMenuStrip();
-        Forms.ToolStripItem Add(HotAction action,string title) =>
-            commands[action] = menu.Items.Add(title, null, (_,_) => Run(action));
+        Forms.ToolStripItem Add(HotAction action,string title)
+        {
+            var item = menu.Items.Add(Ui.T(title), null, (_,_) => Run(action));
+            item.Tag=title;
+            return commands[action]=item;
+        }
         Add(HotAction.Panel, "打开主面板");
         Add(HotAction.Pick, "重新框选");
         Add(HotAction.Full, "全屏翻译");
@@ -110,12 +138,12 @@ public partial class MainWindow : Window
         {
             toggle.Enabled = refresh.Enabled = stop.Enabled = clear.Enabled = session != null;
             find.Enabled = session?.HasCaptions == true && held == null;
-            find.Text = finder == null ? "屏上双语查找" : "关闭屏上查找";
+            find.Text = Ui.T(finder == null ? "屏上双语查找" : "关闭屏上查找");
             keep.Checked = config.KeepTranslations;
-            pointer.Text = session?.FollowsPointer == true ? "关闭鼠标圈" : "开启鼠标圈";
-            toggle.Text = session?.Paused == true ? "恢复译文" : "切换原文并暂停";
+            pointer.Text = Ui.T(session?.FollowsPointer == true ? "关闭鼠标圈" : "开启鼠标圈");
+            toggle.Text = Ui.T(session?.Paused == true ? "恢复译文" : "切换原文并暂停");
         };
-        tray = new Forms.NotifyIcon { Icon=icon, Visible=true, Text="屏译 · 单击打开面板", ContextMenuStrip=menu };
+        tray = new Forms.NotifyIcon { Icon=icon, Visible=true, Text=Ui.T("屏译 · 单击打开面板"), ContextMenuStrip=menu };
         tray.MouseClick += (_,e) => { if (e.Button == Forms.MouseButtons.Left) ReturnHome(); };
         SourceInitialized += InitKeys;
         SystemEvents.DisplaySettingsChanged += Changed;
@@ -123,7 +151,7 @@ public partial class MainWindow : Window
 
     private void Changed(object? sender, EventArgs e) => Dispatcher.InvokeAsync(() =>
     {
-        if (!closing && (session != null || picker != null)) { ReturnHome(); Tell("显示器配置有变，请重新选择翻译范围。"); }
+        if (!closing && (session != null || picker != null)) { ReturnHome(); Tell(Ui.T("显示器配置有变，请重新选择翻译范围。")); }
     });
 
     private void InitKeys(object? sender, EventArgs e)
@@ -139,7 +167,7 @@ public partial class MainWindow : Window
 
     private void ShowKeys()
     {
-        string Label(HotAction action, string fallback = "") => keys.Label(action) is {Length:>0} text ? text : fallback;
+        string Label(HotAction action, string fallback = "") => keys.Label(action) is {Length:>0} text ? text : Ui.T(fallback);
         PickHint.Text = Label(HotAction.Pick);
         PointerHint.Text = Label(HotAction.Pointer);
         FullHint.Text = Label(HotAction.Full);
@@ -149,21 +177,21 @@ public partial class MainWindow : Window
         WHint.Text = Label(HotAction.Toggle, "托盘右键");
         XHint.Text = Label(HotAction.Stop, "托盘单击");
         ClearHint.Text = Label(HotAction.Clear, "托盘右键");
-        FindHint.Text = $"{Label(HotAction.Find, "托盘右键")}    翻译后用原文或译文查找屏上位置";
+        FindHint.Text = Label(HotAction.Find, "托盘右键");
         var target = Label(HotAction.Retarget);
         AimHint.Text = target.Length > 0
-            ? $"点按 {target} 以鼠标为中心翻译，长按预览，松开翻译"
-            : "可在快捷键设置中绑定“重新定位翻译”";
+            ? Ui.F("轻按 {0} 重新定位，长按预览，松开翻译",target)
+            : Ui.T("可在快捷键设置中绑定“重新定位翻译”");
         foreach (var (action, item) in commands)
             if (item is Forms.ToolStripMenuItem entry) entry.ShortcutKeyDisplayString = Label(action);
         foreach (var (list, action) in new[] {(LanguageList,HotAction.Language),(TargetList,HotAction.TargetLanguage),
             (IntervalList,HotAction.Interval),(StyleList,HotAction.Background)})
-            list.ToolTip = (Hotkeys.Actions.First(x=>x.Action==action).Name+"  "+Label(action)).TrimEnd();
+            list.ToolTip = (Ui.T(Hotkeys.Actions.First(x=>x.Action==action).Name)+"  "+Label(action)).TrimEnd();
         UpdateEngineTip();
         foreach (var (btn,action) in new[] {(SwapButton, HotAction.SwapLanguages),(DisplayButton, HotAction.DisplayOptions), (KeysButton, HotAction.Keys), (ApiButton,HotAction.ApiOptions), (PickButton,HotAction.Pick),
             (FullButton,HotAction.Full), (QuitButton,HotAction.Quit), (SettingsButton,HotAction.PointerOptions), (PointerButton,HotAction.Pointer)})
         {
-            btn.ToolTip = Hotkeys.Actions.First(x=>x.Action==action).Name+"  "+Label(action);
+            btn.ToolTip = (Ui.T(Hotkeys.Actions.First(x=>x.Action==action).Name)+"  "+Label(action)).TrimEnd();
         }
         Tell(keys.Warning);
     }
@@ -221,9 +249,9 @@ public partial class MainWindow : Window
         if (starting || picker != null || held != null) return;
         if (session is not { HasCaptions: true } active)
         {
-            const string hint = "请先翻译一块区域，等译文出现后再查找。";
+            string hint = Ui.T("请先翻译一块区域，等译文出现后再查找。");
             if (session == null) Tell(hint);
-            else tray.ShowBalloonTip(2400,"屏上查找",hint,Forms.ToolTipIcon.Info);
+            else tray.ShowBalloonTip(2400,Ui.T("屏上查找"),hint,Forms.ToolTipIcon.Info);
             return;
         }
         var form = new FindWindow { Owner = this };
@@ -284,7 +312,7 @@ public partial class MainWindow : Window
             }
             if (held == active && session == active) active.ReleaseAim(ReadPointer());
         }
-        catch (Exception) { if (session == active) { ReturnHome(); Tell("重新定位失败，请重试。"); } }
+        catch (Exception) { if (session == active) { ReturnHome(); Tell(Ui.T("重新定位失败，请重试。")); } }
         finally { if (held == active) held = null; }
     }
 
@@ -304,11 +332,11 @@ public partial class MainWindow : Window
     {
         OnlineName.Text = !config.Custom && config.Model == "deepseek-flash" ? "DeepSeek Flash" : config.Model;
         OnlineChoice.ToolTip = OnlineName.ToolTip = config.Model;
-        PointerSummary.Text = $"{config.PointerWidth} × {config.PointerHeight} 像素  ·  " +
-            (config.PointerAutoMove ? $"停稳 {config.PointerDwellMs/1000d:0.0} 秒" : "手动移框");
-        PointerSummary.ToolTip = $"防抖半径 {config.PointerRadius} 像素，翻译后可在框内自由移动";
+        PointerSummary.Text = $"{config.PointerWidth} × {config.PointerHeight}  ·  " +
+            (config.PointerAutoMove ? Ui.F("停稳 {0:0.0} 秒",config.PointerDwellMs/1000d) : Ui.T("手动移框"));
+        PointerSummary.ToolTip = Ui.F("防抖半径 {0} 像素，翻译后可在框内自由移动",config.PointerRadius);
         KeepHint.Visibility = config.KeepTranslations ? Visibility.Visible : Visibility.Collapsed;
-        RefreshTitle.Text = config.DynamicRefresh ? "框选与全屏 · 动态刷新" : "框选与全屏刷新";
+        RefreshTitle.Text = Ui.T(config.DynamicRefresh ? "动态刷新" : "刷新频率");
         DisplayButton.Foreground = Native.Ink(config.KeepTranslations ? "#007D70" : "#425661");
     }
 
@@ -320,9 +348,9 @@ public partial class MainWindow : Window
         try { next.Save(next.SavedKey.Length > 0); }
         catch
         {
-            const string message = "无法保存留驻设置，请检查用户文件夹写入权限。";
+            string message = Ui.T("无法保存留驻设置，请检查用户文件夹写入权限。");
             if (session == null) Tell(message);
-            else tray.ShowBalloonTip(3000,"屏译",message,Forms.ToolTipIcon.Warning);
+            else tray.ShowBalloonTip(3000,Ui.T("屏译"),message,Forms.ToolTipIcon.Warning);
             return;
         }
         config = next;
@@ -342,7 +370,8 @@ public partial class MainWindow : Window
             var form = new DisplayWindow(config,keys.Label(HotAction.Clear),translations) { Owner=this, Topmost=active!=null };
             if (active != null) form.CacheCleared += active.StorageCleared;
             if (active != null) form.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            keys.Bind(form,(HotAction.Orientation,form.OrientationList),(HotAction.TinyText,form.TinyText),
+            keys.Bind(form,(HotAction.UiLanguage,form.UiLanguageList),
+                (HotAction.Orientation,form.OrientationList),(HotAction.TinyText,form.TinyText),
                 (HotAction.SmallScale,form.SmallScaleList),(HotAction.DynamicRefresh,form.DynamicRefresh),
                 (HotAction.PersistCache,form.PersistCache),(HotAction.ClearCache,form.ClearCache),
                 (HotAction.Keep,form.Keep),
@@ -350,6 +379,7 @@ public partial class MainWindow : Window
             if (form.ShowDialog() == true && form.Result != null)
             {
                 config = form.Result;
+                if (config.UiLanguage!=Ui.Current) ApplyLanguage();
                 active?.SetKeep(config.KeepTranslations);
                 active?.SetFontPercent(config.FontPercent);
                 active?.SetDynamicRefresh(config.DynamicRefresh);
@@ -396,14 +426,14 @@ public partial class MainWindow : Window
         UpdateDemo();
         UpdatePrivacy();
         try { config.SavePreferences(); Tell(keys?.Warning ?? ""); }
-        catch { Tell("无法写入本地设置，下次启动需重新选择。"); }
+        catch { Tell(Ui.T("无法写入本地设置，下次启动需重新选择。")); }
     }
 
     private void SwapLanguages(object sender, RoutedEventArgs e)
     {
         if (LanguageList.SelectedIndex < 0) return;
         var source = TranslationLanguage.Match(config.Language);
-        if (source == null) { Tell("当前原文语言还不能作为译文语言。"); return; }
+        if (source == null) { Tell(Ui.T("当前原文语言还不能作为译文语言。")); return; }
         var target = TranslationLanguage.Choices[TargetList.SelectedIndex];
         int index = tags.FindIndex(tag => TranslationLanguage.Match(tag) == target);
         if (index < 0) return;
@@ -420,11 +450,11 @@ public partial class MainWindow : Window
     private string? LanguageProblem()
     {
         if (config.Language == MixedText.Auto)
-            return !config.Online && config.TargetLanguage!="zh-Hans" ? "离线仅支持英语译为简体中文。其他语言请选择在线模型。" : null;
+            return !config.Online && config.TargetLanguage!="zh-Hans" ? Ui.T("离线仅支持英语译为简体中文。其他语言请选择在线模型。") : null;
         if (TranslationLanguage.Match(config.Language)?.Tag == config.TargetLanguage)
-            return "原文和译文语言相同，请选择不同的语言。";
+            return Ui.T("原文和译文语言相同，请选择不同的语言。");
         if (!config.Online && !config.EnglishToSimplified)
-            return "离线仅支持英语译为简体中文。当前语言组合请选择在线模型。";
+            return Ui.T("离线仅支持英语译为简体中文。其他语言请选择在线模型。");
         return null;
     }
 
@@ -433,7 +463,7 @@ public partial class MainWindow : Window
         bool online = config.Online;
         bool auto = config.Language==MixedText.Auto;
         SwapButton.IsEnabled = !auto;
-        EngineTitle.Text = online ? "翻译引擎 · 在线" : "翻译引擎";
+        EngineTitle.Text = Ui.T(online ? "翻译引擎 · 在线" : "翻译引擎");
         UpdateEngineTip();
         PrivacyIcon.Text = online ? "\uE774" : "\uE72E";
         PrivacyIcon.Foreground = online ? Native.Ink("#AB6518") : Native.Ink("#007D70");
@@ -441,29 +471,25 @@ public partial class MainWindow : Window
         if (online)
         {
             try { Remote.Validate(config); }
-            catch (InvalidOperationException ex) { Privacy.Text = "已选在线翻译。" + ex.Message; return; }
+            catch (InvalidOperationException ex) { Privacy.Text = Ui.F("已选在线翻译。{0}",ex.Message); return; }
         }
         if (auto)
         {
-            string skip = config.TargetLanguage is "zh-Hans" or "zh-Hant" ? "中文" : "目标语言";
+            string skip = Ui.T(config.TargetLanguage is "zh-Hans" or "zh-Hant" ? "中文" : "目标语言");
             Privacy.Text = online
-                ? $"本机结合邻近文字判断日语，跳过{skip}。仅发送待译文字，可能计费。"
-                : "离线只翻译英语，中文保持原样。要同时翻译日语和韩语，请选择在线模型。";
-            if (!config.PersistCache) Privacy.Text += "本地翻译缓存已关闭。";
+                ? Ui.F("本机识别，跳过{0}。仅发送待译文字，可能计费。",skip)
+                : Ui.T("离线只翻译英语。要同时翻译日语和韩语，请选择在线模型。");
+            if (!config.PersistCache) Privacy.Text += " " + Ui.T("本地翻译缓存已关闭。");
             return;
         }
-        string fixedSource = TranslationLanguage.Match(config.Language) is { } language
-            ? $"按{language.Name}识别，" : "";
-        Privacy.Text = (online
-            ? fixedSource + "仅发送待译文字，可能计费。"
-            : "离线英译中，截图和文字均在本机处理。") +
-            (config.PersistCache ? "译文加密保存在本机，可在译文设置中清空。" : "本地翻译缓存已关闭。");
+        Privacy.Text = Ui.T(online ? "仅向所选接口发送待译文字，可能计费。" : "离线英译中，截图和文字均在本机处理。")
+            + " " + Ui.T(config.PersistCache ? "译文在本机加密缓存。" : "本地翻译缓存已关闭。");
     }
 
     private void UpdateEngineTip()
     {
         string model = config.Online ? config.Model + "\n" : "";
-        EngineList.ToolTip = (model + "切换翻译引擎  " + keys?.Label(HotAction.Engine)).TrimEnd();
+        EngineList.ToolTip = (model + Ui.T("切换翻译引擎") + "  " + keys?.Label(HotAction.Engine)).TrimEnd();
     }
 
     private void DemoToggle(object sender, RoutedEventArgs e)
@@ -496,9 +522,9 @@ public partial class MainWindow : Window
             b.Foreground = Native.Ink(selected ? "#073B33" : "#BDCFD7");
             b.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
         }
-        DemoText.Text = showTranslation ? "点击译文试试，鼠标会点到下方的原按钮" : "切到译文后，原来的按钮仍可点击";
+        DemoText.Text = Ui.T(showTranslation ? "点击译文，试试下方的原按钮" : "切到译文后，原来的按钮仍可点击");
     }
-    private void DemoClick(object sender, RoutedEventArgs e) => DemoText.Text = $"已点中原按钮「{((Button)sender).Tag}」";
+    private void DemoClick(object sender, RoutedEventArgs e) => DemoText.Text = Ui.F("已点中原按钮「{0}」",((Button)sender).Tag);
     private void OpenConfig(object sender, RoutedEventArgs e) => Configure();
     private void ReadForm()
     {
@@ -546,7 +572,7 @@ public partial class MainWindow : Window
             catch { ReturnHome(); if (!Configure()) return; }
         }
         try { config.SavePreferences(); }
-        catch { Tell("无法写入本地设置，下次启动需重新选择。"); }
+        catch { Tell(Ui.T("无法写入本地设置，下次启动需重新选择。")); }
         var history = session?.DetachRetained();
         EndSession();
         carried = history;
@@ -575,7 +601,7 @@ public partial class MainWindow : Window
                 picker.Begin(whole, Selected);
             }
         }
-        catch { ReturnHome(); Tell("无法打开框选窗口，请检查显示器配置。"); }
+        catch { ReturnHome(); Tell(Ui.T("无法打开框选窗口，请检查显示器配置。")); }
     }
 
     private async void Selected(Area? chosen)
@@ -604,9 +630,10 @@ public partial class MainWindow : Window
             {
                 if (session != active) return;
                 toolbar?.Status(text,active.Paused);
-                tray.Text = (active.FollowsPointer ? "屏译 · 鼠标圈 · " : "屏译 · ") + text +
-                    (active.LocalHits > 0 ? $" · 本地命中 {active.LocalHits} 条" : "") +
-                    (config.Online ? $" · 请求 {active.Calls} 次" : "") + " · 单击结束";
+                var summary = Ui.T(active.FollowsPointer ? "屏译 · 鼠标圈" : "屏译") + " · " + text +
+                    (active.LocalHits > 0 ? " · "+Ui.F("本地命中 {0} 条",active.LocalHits) : "") +
+                    (config.Online ? " · "+Ui.F("请求 {0} 次",active.Calls) : "") + " · " + Ui.T("单击结束");
+                tray.Text = summary.Length>127 ? summary[..126]+"…" : summary;
             };
             active.Error += text =>
             {
@@ -614,21 +641,21 @@ public partial class MainWindow : Window
             };
             active.Warning += text =>
             {
-                if (session == active) tray.ShowBalloonTip(4200,"已保留上次译文",text +
-                    (active.FollowsPointer ? " 已暂停自动移框，可按重定位键重试。" : " 可手动刷新重试。"),Forms.ToolTipIcon.Warning);
+                if (session == active) tray.ShowBalloonTip(4200,Ui.T("已保留上次译文"),text + " " +
+                    Ui.T(active.FollowsPointer ? "已暂停自动移框，可按重定位键重试。" : "可手动刷新重试。"),Forms.ToolTipIcon.Warning);
             };
             active.CacheError += () =>
             {
-                if (session == active) tray.ShowBalloonTip(4500,"本地缓存暂不可用",
-                    "本轮继续使用内存缓存。可在译文设置中检查或清空本地缓存。",Forms.ToolTipIcon.Warning);
+                if (session == active) tray.ShowBalloonTip(4500,Ui.T("本地缓存暂不可用"),
+                    Ui.T("本轮继续使用内存缓存。可在译文设置中检查或清空本地缓存。"),Forms.ToolTipIcon.Warning);
             };
             active.Start(aiming);
             if (session == active && !active.FollowsPointer && (toolbar == null || !toolbar.IsVisible))
-                tray.ShowBalloonTip(2600,"屏译已启动",keys.Label(HotAction.Stop).Length>0 && keys.Label(HotAction.Toggle).Length>0
-                    ? $"{keys.Label(HotAction.Toggle)} 切换原文，{keys.Label(HotAction.Stop)} 结束翻译。"
-                    : "右键托盘图标切换原文，单击图标结束翻译。",Forms.ToolTipIcon.Info);
+                tray.ShowBalloonTip(2600,Ui.T("屏译已启动"),keys.Label(HotAction.Stop).Length>0 && keys.Label(HotAction.Toggle).Length>0
+                    ? Ui.F("{0} 切换原文，{1} 结束翻译。",keys.Label(HotAction.Toggle),keys.Label(HotAction.Stop))
+                    : Ui.T("右键托盘图标切换原文，单击图标结束翻译。"),Forms.ToolTipIcon.Info);
         }
-        catch (Exception ex) { ReturnHome(); Tell("启动翻译失败。" + ex.Message); }
+        catch (Exception ex) { ReturnHome(); Tell(Ui.F("启动翻译失败。{0}",ex.Message)); }
     }
 
     private void EndSession()
@@ -642,7 +669,7 @@ public partial class MainWindow : Window
         last?.Dispose();
         toolbar?.Close();
         toolbar = null;
-        if (!closing) tray.Text = "屏译 · 单击打开面板";
+        if (!closing) tray.Text = Ui.T("屏译 · 单击打开面板");
     }
     internal void ReturnHome()
     {

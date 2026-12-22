@@ -66,6 +66,7 @@ internal sealed record Settings
 {
     public int Refresh { get; set; } = 1;
     public int Style { get; set; }
+    public string UiLanguage { get; set; } = "zh-Hans";
     public string Language { get; set; } = "en-US";
     public string TargetLanguage { get; set; } = "zh-Hans";
     internal bool EnglishSource => Language.Equals("en",StringComparison.OrdinalIgnoreCase) ||
@@ -103,6 +104,7 @@ internal sealed record Settings
         {
             var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
             s.Shortcuts ??= new();
+            s.UiLanguage = Ui.Normalize(s.UiLanguage);
             if (string.IsNullOrWhiteSpace(s.Language)) s.Language = "en-US";
             s.TargetLanguage = TranslationLanguage.Match(s.TargetLanguage)?.Tag ?? "zh-Hans";
             s.Endpoint ??= "";

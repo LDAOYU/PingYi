@@ -272,7 +272,7 @@ internal static class AutoOcr
         }
         catch (Exception ex) when (ex is OnnxRuntimeException or IOException or TypeInitializationException or DllNotFoundException)
         {
-            throw new InvalidOperationException("本机识别模型不可用。请完整解压新版便携包，保留 ocr 文件夹。",ex);
+            throw new InvalidOperationException(Ui.T("本机识别模型不可用。请完整解压新版便携包，保留 ocr 文件夹。"),ex);
         }
         finally { Gate.Release(); }
     }

@@ -42,7 +42,7 @@ internal static class Native
     }
     internal static readonly Typeface Font = new("Microsoft YaHei UI");
     internal static FormattedText Label(string text, double size, Brush ink, double dpi = 1) =>
-        new(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Font, size, ink,
+        new(text, CultureInfo.GetCultureInfo(Ui.Current), FlowDirection.LeftToRight, CaptionPainter.FontFor(Ui.Current), size, ink,
             null, TextFormattingMode.Display, dpi);
 }
 
@@ -340,11 +340,13 @@ internal sealed class SelectorPane : DesktopWindow
         if (!Contains(pick.CursorPoint)) return;
         var x = pick.CursorPoint.X - Region.X;
         var y = pick.CursorPoint.Y - Region.Y;
-        string cancel = pick.CancelLabel.Length == 0 ? "右键" : pick.CancelLabel;
-        var message = pick.Whole ? $"单击选择这块屏幕    ·    {cancel} 取消"
-            : pick.Anchor == null ? $"拖动框选翻译区域    ·    {cancel} 取消"
-            : $"{pick.Box.Width} × {pick.Box.Height}    ·    松开鼠标开始翻译";
+        string cancel = pick.CancelLabel.Length == 0 ? Ui.T("右键") : pick.CancelLabel;
+        var message = pick.Whole ? Ui.F("单击选择这块屏幕    ·    {0} 取消", cancel)
+            : pick.Anchor == null ? Ui.F("拖动框选翻译区域    ·    {0} 取消", cancel)
+            : Ui.F("{0} × {1}    ·    松开鼠标开始翻译", pick.Box.Width, pick.Box.Height);
         var ft = Native.Label(message, 14 * scale, Brushes.White);
+        // Fit the full hint on narrow portrait monitors at high DPI.
+        ft.MaxTextWidth = Math.Max(1, Region.Width - 32 * scale - 8);
         double w = ft.Width + 32 * scale, h = ft.Height + 18 * scale;
         var panel = new Rect(Math.Clamp(x + 18 * scale, 4, Math.Max(4, Region.Width - w - 4)),
             y + h + 24 * scale < Region.Height ? y + 21 * scale : y - h - 16 * scale, w, h);

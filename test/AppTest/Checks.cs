@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -569,6 +570,137 @@ internal static class Checks
         }
     }
 
+    static void TestCatalog()
+    {
+        var keys=Ui.Keys.ToHashSet(StringComparer.Ordinal);
+        var required=Hotkeys.Actions.Select(a=>a.Name).Concat(TranslationLanguage.Choices.Select(l=>l.Name)).ToHashSet();
+        string src=Path.GetFullPath("../../../../../src",AppContext.BaseDirectory);
+        foreach(var file in Directory.EnumerateFiles(src))
+        {
+            string? pattern=Path.GetExtension(file) switch {
+                ".xaml" => @"\{DynamicResource '?ui\.([^'}]+)'?\}",
+                ".cs" => @"Ui\.[TF]\(""([^""]+)""",
+                _=>null
+            };
+            if(pattern==null) continue;
+            foreach(Match m in Regex.Matches(File.ReadAllText(file),pattern))
+                required.Add(Regex.Unescape(m.Groups[1].Value));
+        }
+        var missing=required.Except(keys).ToArray();
+        Assert(missing.Length==0,"All UI resources exist"+string.Join(", ",missing));
+        Assert(Ui.Normalize(null)=="zh-Hans" && Ui.Normalize("invalid")=="zh-Hans",
+            "Older and unknown interface preferences use Simplified Chinese");
+        string original=Ui.Current;
+        try
+        {
+            foreach(var (tag,_) in Ui.Languages)
+            {
+                Ui.Select(tag);
+                Assert(keys.All(k=>CompositeFormat.Parse(Ui.T(k)).MinimumArgumentCount==
+                    CompositeFormat.Parse(k).MinimumArgumentCount),$"Valid format arguments in {tag}");
+            }
+        }
+        finally { Ui.Select(original); }
+    }
+
+    static async Task TestUiLanguages(MainWindow previous)
+    {
+        TestCatalog();
+        // Drive the real modal dialogs. ShowDialog runs the queued action after layout.
+        static async Task WithDialog<T>(Button opener,Action<T> check) where T : Window
+        {
+            var ready=opener.Dispatcher.InvokeAsync(() =>
+            {
+                var form=Application.Current.Windows.OfType<T>().Single();
+                try { check(form); }
+                finally { if(form.IsVisible) form.Close(); }
+            },DispatcherPriority.ApplicationIdle);
+            opener.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await ready;
+        }
+
+        string root=Settings.Root;
+        var original=Get<Settings>(previous,"config");
+        var keys=Get<Hotkeys>(previous,"keys");
+        MainWindow? main=null;
+        using var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        try
+        {
+            keys.Register(Enum.GetValues<HotAction>().ToDictionary(a=>a,_=>""));
+            Settings.Root=Path.Combine(root,"ui-languages");
+            var initial=new Settings {
+                Language="ja-JP",TargetLanguage="en",Online=true,Custom=true,Model="tiny-polyglot",
+                Endpoint="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1"
+            };
+            initial.Save(false);
+            main=new MainWindow();
+            main.Show();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            int source=main.LanguageList.SelectedIndex,target=main.TargetList.SelectedIndex;
+            void Verify(string tag,string action)
+            {
+                var saved=Settings.Load();
+                var commands=Get<Dictionary<HotAction,Forms.ToolStripItem>>(main,"commands");
+                Assert(saved.UiLanguage==tag && Ui.Current==tag && main.Title==Ui.T("屏译 · 屏幕汉化")
+                    && (tag=="zh-Hans" || main.Title!="屏译 · 屏幕汉化")
+                    && Equals(main.Original.Content,Ui.T("原文")) && Equals(main.Translated.Content,Ui.T("译文"))
+                    && Get<Forms.NotifyIcon>(main,"tray").Text==Ui.T("屏译 · 单击打开面板")
+                    && commands[HotAction.DisplayOptions].Text==Ui.T("译文设置")
+                    && commands[HotAction.Pointer].Text==Ui.T("开启鼠标圈"),
+                    $"Panel, buttons and tray use {tag} after {action}");
+                Assert(TranslationLanguage.Match(saved.Language)?.Tag=="ja" && saved.TargetLanguage=="en"
+                    && main.LanguageList.SelectedIndex==source && main.TargetList.SelectedIndex==target
+                    && main.LanguageList.SelectedItem is string name && name.StartsWith(Ui.T("日语"),StringComparison.Ordinal)
+                    && Equals(main.TargetList.SelectedItem,Ui.T("英语")) && main.Open.Text=="Open File"
+                    && saved.Online && saved.Model==initial.Model && main.EngineList.SelectedIndex==1
+                    && main.OnlineName.Text==initial.Model && !listener.Pending(),
+                    $"Localized language names preserve Japanese to English, model and local preview after {action} ({tag})");
+            }
+
+            foreach(string tag in new[]{"en","ja","ko","zh-Hant","zh-Hans"})
+            {
+                await WithDialog<DisplayWindow>(main.DisplayButton,display=>
+                {
+                    string before=Ui.Current;
+                    Assert(display.Title==Ui.T("译文设置") &&
+                        Equals(display.UiLanguageList.SelectedItem,Ui.Languages.Single(l=>l.Tag==before).Name),
+                        "Display settings reopen in "+before);
+                    Snap("ui-"+before+"-settings",display);
+                    display.UiLanguageList.SelectedItem=Ui.Languages.Single(l=>l.Tag==tag).Name;
+                    display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                });
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Verify(tag,"save");
+                Snap("ui-"+tag,main);
+                if(tag=="ja")
+                {
+                    await WithDialog<DisplayWindow>(main.DisplayButton,display=>display.UiLanguageList.SelectedItem="English");
+                    Verify(tag,"cancel");
+                    main.Close();
+                    UiResources.Apply("zh-Hans");
+                    main=new MainWindow();
+                    main.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Verify(tag,"restart");
+                }
+                if(tag!="zh-Hans")
+                {
+                    await WithDialog<PointerWindow>(main.SettingsButton,w=>Snap("ui-"+tag+"-pointer",w));
+                    await WithDialog<ApiWindow>(main.ApiButton,w=>Snap("ui-"+tag+"-api",w));
+                    await WithDialog<HotkeyWindow>(main.KeysButton,w=>Snap("ui-"+tag+"-shortcuts",w));
+                }
+            }
+        }
+        finally
+        {
+            main?.Close();
+            Settings.Root=root;
+            UiResources.Apply(original.UiLanguage);
+            keys.Register(original.Shortcuts);
+        }
+    }
+
     static async Task TestDynamicApi(Area area,DemoSurface demo)
     {
         using var listener=new TcpListener(IPAddress.Loopback,0);
@@ -764,6 +896,7 @@ internal static class Checks
         main.Translated.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert(main.Open.Text=="打开文件","Chinese preview");
         await TestLanguages(main);
+        await TestUiLanguages(main);
         var api=new ApiWindow(new Settings()){Owner=main};
         api.Show();
         await Task.Delay(240);
@@ -954,6 +1087,8 @@ internal static class Checks
         binding[HotAction.Clear]="Ctrl+Alt+Shift+F22";
         binding[HotAction.Keep]="Ctrl+Alt+Shift+F21";
         binding[HotAction.DisplayOptions]="Ctrl+Alt+Shift+F20";
+        binding[HotAction.UiLanguage]="F17";
+        binding[HotAction.Save]="F16";
         binding[HotAction.Find]="Ctrl+Alt+Shift+F19";
         binding[HotAction.FindNext]="F18";
         binding[HotAction.FindClose]="Esc";
@@ -974,16 +1109,37 @@ internal static class Checks
         var replaced=app.Windows.OfType<TranslationWindow>().Single();
         Assert(!guide.IsVisible && Native.Physical(replaced).Left==b.Left+12,"Short press inside a frame recenters and replaces");
         var pointerSession=Get<Session>(main,"session");
+        var activeLabels=Get<IReadOnlyList<Caption>>(replaced,"labels");
+        var tray=Get<Forms.NotifyIcon>(main,"tray");
+        bool LabelsPreserved() => replaced.IsVisible && Get<Session>(main,"session")==pointerSession
+            && activeLabels.Count>0 && ReferenceEquals(activeLabels,Get<IReadOnlyList<Caption>>(replaced,"labels"));
         PressKey(HotAction.DisplayOptions);
         await Task.Delay(280);
         var live = app.Windows.OfType<DisplayWindow>().Single();
         Assert(live.ClearKey.Text==binding[HotAction.Clear] && replaced.IsVisible,"Open live display settings with custom clear binding");
+        live.UiLanguageList.SelectedItem="English";
         live.FontValue.Text="118";
         live.Keep.IsChecked=true;
         live.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Task.Delay(150);
-        Assert(Get<Session>(main,"session")==pointerSession && Get<int>(replaced,"fontPercent")==118
-            && Settings.Load() is {KeepTranslations:true,FontPercent:118},"Changing font and retention keeps the translation session");
+        Assert(LabelsPreserved() && Get<int>(replaced,"fontPercent")==118
+            && Settings.Load() is {KeepTranslations:true,FontPercent:118,UiLanguage:"en"}
+            && Ui.Current=="en" && tray.Text.StartsWith("PingYi",StringComparison.Ordinal),
+            "Changing UI language, font and retention updates the tray and preserves the active captions");
+        PressKey(HotAction.DisplayOptions);
+        await Task.Delay(280);
+        var restore = app.Windows.OfType<DisplayWindow>().Single();
+        Assert(restore.Title==Ui.T("译文设置") && restore.Title!="译文设置" && Equals(restore.UiLanguageList.SelectedItem,"English"),
+            "Reopened display settings use English");
+        void DisplayKey(System.Windows.Input.Key key) => restore.RaiseEvent(new System.Windows.Input.KeyEventArgs(
+            System.Windows.Input.Keyboard.PrimaryDevice,PresentationSource.FromVisual(restore),0,key)
+            {RoutedEvent=System.Windows.Input.Keyboard.PreviewKeyDownEvent});
+        for(int i=1;i<Ui.Languages.Length;i++) DisplayKey(System.Windows.Input.Key.F17);
+        DisplayKey(System.Windows.Input.Key.F16);
+        await Task.Delay(150);
+        Assert(!restore.IsVisible && Ui.Current=="zh-Hans" && Settings.Load().UiLanguage=="zh-Hans"
+            && tray.Text.StartsWith("屏译",StringComparison.Ordinal) && LabelsPreserved(),
+            "Custom shortcuts restore the Chinese interface while keeping the active captions");
         var secondArea = new Area(b.X,b.Bottom+15,b.Width,b.Height);
         var secondDemo = new DemoSurface(secondArea);
         secondDemo.Open();

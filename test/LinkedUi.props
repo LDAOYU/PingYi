@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\Ui.cs" />
+  </ItemGroup>
+  <Import Project="..\src\Ui.props" />
+</Project>

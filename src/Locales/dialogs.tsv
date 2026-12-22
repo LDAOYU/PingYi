@@ -1,0 +1,170 @@
+API Key	API key	API キー	API 키	API 金鑰
+接口设置	API settings	API 設定	API 설정	API 設定
+从列表选择或手动填写	Select or enter a model	選択または入力	목록에서 선택하거나 직접 입력	從清單選擇或自行輸入
+选择模型	Select a model	モデルを選択	모델 선택	選擇模型
+服务商	Provider	プロバイダー	서비스 제공업체	服務供應商
+接口地址	API endpoint	API エンドポイント	API 주소	API 位址
+可填 Base URL（含所需的 /v1）或完整的 /chat/completions 地址。	Enter the base URL (include /v1 if needed) or the full /chat/completions URL.	ベース URL（必要なら /v1 を含む）か /chat/completions までの URL を入力します。	기본 URL(필요한 경우 /v1 포함) 또는 /chat/completions 전체 주소를 입력하세요.	可輸入基底 URL（視需要包含 /v1）或完整的 /chat/completions 位址。
+用当前 Windows 账户加密保存密钥	Encrypt and save the key for this Windows account	現在の Windows アカウントでキーを暗号化して保存	현재 Windows 계정으로 키를 암호화하여 저장	使用目前的 Windows 帳戶加密儲存金鑰
+模型名称	Model name	モデル名	모델 이름	模型名稱
+获取模型	Load models	モデルを取得	모델 불러오기	取得模型
+填好地址和密钥后可获取模型列表，也可以直接填写模型名称。	Enter the endpoint and key to load models, or type a model name.	URL とキーを入力してモデル一覧を取得するか、モデル名を直接入力します。	주소와 키를 입력한 후 모델 목록을 불러오거나 모델 이름을 직접 입력하세요.	輸入位址和金鑰後即可取得模型清單，也可直接輸入模型名稱。
+测试翻译	Test translation	翻訳をテスト	번역 테스트	測試翻譯
+保存并使用	Save and use	保存して使用	저장 후 사용	儲存並使用
+自定义 · OpenAI 兼容接口	Custom · OpenAI compatible	カスタム · OpenAI 互換 API	사용자 지정 · OpenAI 호환 API	自訂 · OpenAI 相容 API
+测试会发送一句示例，翻译为{0}，可能产生少量费用。保存后会记住在线模式和模型。使用密钥的接口可勾选加密保存，重启后免填。	The test sends a sample for translation into {0} and may incur a small fee. PingYi remembers online mode and your model when you save. Enable encrypted storage to reuse your key after restart.	テストでは例文を 1 件送信して{0}に翻訳します。少額の料金が発生する場合があります。保存するとオンラインモードとモデルを記憶します。キーを暗号化して保存すると、次回の入力は不要です。	테스트용 문장 하나를 보내 대상 언어({0})로 번역합니다. 소액의 비용이 발생할 수 있습니다. 저장하면 온라인 모드와 모델을 기억합니다. 재시작 후에도 키를 사용하려면 암호화 저장을 켜세요.	測試會傳送一句範例翻譯成{0}，可能產生少量費用。儲存後會記住線上模式和模型。勾選加密儲存金鑰，下次啟動就不必重新輸入。
+地址已变更。请确认服务商并重新输入密钥。	Endpoint changed. Check the provider and enter your key again.	URL が変わりました。プロバイダーを確認し、キーを再入力してください。	주소가 변경되었습니다. 제공업체를 확인하고 키를 다시 입력하세요.	位址已變更。請確認服務供應商並重新輸入金鑰。
+取消测试	Cancel test	テストを中止	테스트 취소	取消測試
+取消获取	Cancel	取得を中止	불러오기 취소	取消取得
+正在获取模型列表…	Loading models…	モデル一覧を取得中…	모델 목록 불러오는 중…	正在取得模型清單…
+已获取 {0} 个模型。请选择支持对话的模型，再测试翻译。	Loaded {0} models. Select a chat model to test translation.	{0} 件のモデルを取得しました。チャット対応モデルを選んで翻訳をテストしてください。	모델 {0}개를 불러왔습니다. 채팅을 지원하는 모델을 선택한 후 번역을 테스트하세요.	已取得 {0} 個模型。請選擇支援對話的模型，再測試翻譯。
+正在翻译示例句…	Translating sample…	例文を翻訳中…	예문 번역 중…	正在翻譯範例句…
+连接成功，示例译文为「{0}」。	Connected. The sample translated as “{0}”.	接続しました。翻訳例「{0}」	연결되었습니다. 번역 예시 “{0}”	連線成功，範例譯文為「{0}」。
+已取消获取模型。	Model loading canceled.	モデルの取得を中止しました。	모델 불러오기를 취소했습니다.	已取消取得模型。
+已取消翻译测试。	Translation test canceled.	翻訳テストを中止しました。	번역 테스트를 취소했습니다.	已取消翻譯測試。
+请求失败，请检查服务商和接口参数。	Request failed. Check the provider and API settings.	リクエストに失敗しました。プロバイダーと API 設定を確認してください。	요청에 실패했습니다. 제공업체와 API 설정을 확인하세요.	請求失敗，請檢查服務供應商和 API 設定。
+无法保存设置，请检查用户文件夹是否可写。	Could not save settings. Check write access to your user folder.	設定を保存できません。ユーザーフォルダーへの書き込み権限を確認してください。	설정을 저장할 수 없습니다. 사용자 폴더의 쓰기 권한을 확인하세요.	無法儲存設定，請檢查使用者資料夾的寫入權限。
+译文设置	Settings	設定	설정	譯文設定
+关闭	Off	オフ	끔	關閉
+开启	On	オン	켬	開啟
+关闭并放弃修改	Close without saving	保存せずに閉じる	저장하지 않고 닫기	關閉並捨棄變更
+界面语言	Interface language	表示言語	화면 언어	介面語言
+保存后切换界面语言，翻译语言保持不变。	Applies on save. Your translation languages stay the same.	保存すると表示言語が変わります。翻訳の言語は変わりません。	저장하면 화면 언어만 바뀝니다. 번역 언어는 그대로 유지됩니다.	儲存後切換介面語言，翻譯語言維持不變。
+译文字号	Translation font size	訳文の文字サイズ	번역 글자 크기	譯文字級
+译文字号百分比	Translation font size in percent	訳文の文字サイズ（％）	번역 글자 크기 비율	譯文字級百分比
+输入 70 至 160 的整数，用上下方向键微调	Enter a whole number from 70 to 160. Use ↑ and ↓ to adjust.	70～160 の整数を入力します。上下キーで微調整できます。	70~160 사이의 정수를 입력하세요. 위아래 화살표 키로 조절할 수 있습니다.	輸入 70 到 160 的整數，使用上下方向鍵微調
+调整译文字号	Adjust translation font size	訳文の文字サイズを調整	번역 글자 크기 조절	調整譯文字級
+译文字号预览	Translation font size preview	訳文サイズのプレビュー	번역 글자 크기 미리 보기	譯文字級預覽
+原文方向	Text orientation	原文の向き	원문 방향	原文方向
+小字增强	Enhance small text	小さい文字の認識を強化	작은 글자 인식 강화	強化小字辨識
+识别倍率	OCR zoom	認識時の拡大率	인식 배율	辨識倍率
+倍率越高，识别越慢。译文位置和字号不受影响。	Higher zoom slows OCR. Font size and position stay the same.	倍率を上げると認識に時間がかかります。訳文の位置やサイズは変わりません。	배율이 높을수록 인식이 느려집니다. 번역 위치와 글자 크기는 그대로입니다.	倍率越高，辨識越慢。譯文位置和字級不受影響。
+动态识别	Detect changes	変更箇所のみ認識	변경된 부분만 인식	動態辨識
+框选和全屏刷新时，只识别变化区域，其他位置沿用原译文。	For a selection or the full screen, scan only the areas that changed. Keep all other translations in place.	範囲・全画面の更新時は変更箇所だけを認識し、ほかの訳文は残します。	영역 또는 전체 화면을 새로 고칠 때 변경된 부분만 인식하고 나머지 번역은 유지합니다.	重新整理選取範圍或全螢幕時，只辨識變動區域，其他位置保留原譯文。
+本地翻译缓存	Local translation cache	翻訳のローカルキャッシュ	로컬 번역 캐시	本機翻譯快取
+在线和离线译文加密保存在本机，重启后可复用。关闭后停止读写，已有记录仍保留。	Online and offline translations are encrypted on this device for reuse after restart. Turning this off stops reading and writing the cache but keeps existing entries.	オンラインとオフラインの訳文をこの端末に暗号化して保存し、再起動後も再利用します。オフにすると読み書きを停止し、以前の記録は残ります。	온라인 및 오프라인 번역을 이 기기에 암호화하여 저장하고 재시작 후 다시 사용합니다. 끄면 읽기와 쓰기가 중지되며 기존 기록은 유지됩니다.	線上與離線譯文會加密儲存在本機，重新啟動後可重複使用。關閉後停止讀寫，但保留現有記錄。
+正在统计…	Counting…	集計中…	집계 중…	正在統計…
+取消	Cancel	キャンセル	취소	取消
+清空缓存	Clear cache	キャッシュを消去	캐시 비우기	清空快取
+译文留驻	Keep translations visible	訳文を残す	번역 유지	保留譯文
+移动鼠标或切换范围时，译文会留在原处。同一位置只显示最新译文，结束翻译时自动清空。	Keep the latest translation at each spot as you move the pointer or change areas. End the session to clear all translations.	マウスを動かしたり範囲を切り替えたりしても訳文を残します。同じ位置には最新の訳文だけが表示され、翻訳を終了するとすべて消えます。	마우스를 움직이거나 영역을 바꿔도 번역이 제자리에 남습니다. 같은 위치에는 최신 번역만 표시되고 번역을 종료하면 모두 사라집니다.	移動滑鼠或切換範圍時，譯文會留在原處。同一位置只顯示最新譯文，結束翻譯時自動清除。
+恢复默认	Reset to defaults	初期設定に戻す	기본값 복원	還原預設值
+保存设置	Save settings	設定を保存	설정 저장	儲存設定
+自动识别四个方向	Auto · all four directions	自動（4 方向）	자동 감지 · 4방향	自動辨識四個方向
+正常横排	Horizontal	横書き	가로 쓰기	正常橫排
+向右旋转 90°（从上到下）	90° right (top to bottom)	右に 90°（上から下）	오른쪽 90° (위에서 아래로)	向右旋轉 90°（從上到下）
+向左旋转 90°（从下到上）	90° left (bottom to top)	左に 90°（下から上）	왼쪽 90° (아래에서 위로)	向左旋轉 90°（從下到上）
+倒置 180°	Upside down (180°)	上下反転（180°）	거꾸로 (180°)	倒置 180°
+自动（3× / 4×）	Auto (3× / 4×)	自動（3× / 4×）	자동 (3× / 4×)	自動（3× / 4×）
+未绑定	Unassigned	未割り当て	미지정	未指定
+可在快捷键设置中绑定「清除译文」	Assign a key to Clear translations in Shortcuts.	ショートカット設定で「訳文を消去」にキーを割り当てられます。	단축키 설정에서 ‘번역 지우기’ 키를 지정할 수 있습니다.	可在快捷鍵設定中指定「清除譯文」的按鍵
+清空译文并暂停。重新定位或刷新即可继续。	Clear translations and pause. Reposition or refresh to resume.	訳文を消去して一時停止します。位置の再指定か更新で再開します。	번역을 지우고 일시 정지합니다. 위치를 옮기거나 새로 고치면 재개됩니다.	清除譯文並暫停。重新定位或重新整理即可繼續。
+清除译文会暂停翻译。可在快捷键设置中绑定清除键，重新定位或手动刷新后继续翻译。	Clearing translations pauses translation. Assign a clear key in Shortcuts. Reposition or refresh to resume.	訳文を消去すると翻訳が一時停止します。ショートカット設定で消去キーを割り当てられます。位置の再指定か更新で再開します。	번역을 지우면 일시 정지됩니다. 단축키 설정에서 지우기 키를 지정할 수 있습니다. 위치를 다시 지정하거나 새로 고쳐 번역을 재개하세요.	清除譯文會暫停翻譯。可在快捷鍵設定中指定清除鍵，重新定位或手動重新整理後繼續翻譯。
+侧边栏或倒置文字漏译时，可手动选择原文方向。	If a sidebar or upside-down text is missed, choose its orientation here.	サイドバーや上下逆の文字が認識されない場合は、向きを指定してください。	사이드바나 거꾸로 된 글자가 누락되면 원문 방향을 직접 선택하세요.	若側邊欄或倒置文字漏譯，可手動選擇原文方向。
+只识别所选方向的文字。选回自动可同时识别四个方向。	Only this orientation is scanned. Choose Auto to scan all four.	選んだ向きの文字だけを認識します。自動に戻すと 4 方向すべてを認識します。	선택한 방향의 글자만 인식합니다. 자동 감지를 선택하면 네 방향 모두 인식합니다.	只辨識所選方向的文字。切回自動可同時辨識四個方向。
+所有模型共 {0:N0} 条	All models · {0:N0} cached	全モデルで {0:N0} 件	전체 모델 {0:N0}건	所有模型共 {0:N0} 筆
+无法统计缓存条数	Cache count unavailable	件数を取得できません	캐시를 집계할 수 없음	無法統計快取筆數
+确认清空	Confirm	消去を確定	비우기 확인	確認清空
+再次确认后立即清空所有模型的本地记录，本轮译文仍可用。	Confirm to clear the local cache for all models. Current translations stay available.	確定すると全モデルのローカルキャッシュが消去されます。現在の訳文は引き続き使えます。	확인하면 모든 모델의 로컬 캐시가 삭제됩니다. 현재 번역은 계속 사용할 수 있습니다.	確認後會立即清空所有模型的本機記錄，目前的譯文仍可使用。
+正在清空…	Clearing…	消去中…	비우는 중…	正在清空…
+清空缓存失败，请稍后重试。	Could not clear the cache. Try again later.	キャッシュを消去できません。後でもう一度お試しください。	캐시를 비울 수 없습니다. 나중에 다시 시도하세요.	清空快取失敗，請稍後再試。
+已清空本地记录，本轮译文仍可用。	Local cache cleared. Current translations are still available.	キャッシュを消去しました。現在の訳文は引き続き使えます。	로컬 캐시를 비웠습니다. 현재 번역은 계속 사용할 수 있습니다.	已清空本機記錄，目前的譯文仍可使用。
+译文字号请填写 70 至 160 之间的整数。	Enter a whole number from 70 to 160 for translation font size.	訳文の文字サイズは 70～160 の整数で入力してください。	번역 글자 크기에 70~160 사이의 정수를 입력하세요.	譯文字級請輸入 70 到 160 之間的整數。
+设置保存失败，请检查用户文件夹写入权限。	Could not save settings. Check write access to your user folder.	設定を保存できません。ユーザーフォルダーへの書き込み権限を確認してください。	설정을 저장할 수 없습니다. 사용자 폴더의 쓰기 권한을 확인하세요.	儲存設定失敗，請檢查使用者資料夾的寫入權限。
+屏上查找	Find on screen	画面内検索	화면에서 찾기	螢幕搜尋
+关闭查找  Esc	Close search  Esc	検索を閉じる  Esc	검색 닫기  Esc	關閉搜尋  Esc
+关闭查找	Close search	検索を閉じる	검색 닫기	關閉搜尋
+查找原文或译文	Find original or translated text	原文または訳文を検索	원문 또는 번역문 찾기	搜尋原文或譯文
+输入原文或译文	Enter original or translated text	原文または訳文を入力	원문 또는 번역문 입력	輸入原文或譯文
+上一处	Previous	前へ	이전	上一處
+上一处  Shift+Enter	Previous  Shift+Enter	前へ  Shift+Enter	이전  Shift+Enter	上一處  Shift+Enter
+下一处	Next	次へ	다음	下一處
+下一处  Enter	Next  Enter	次へ  Enter	다음  Enter	下一處  Enter
+原文	Original	原文	원문	原文
+译文	Translation	訳文	번역문	譯文
+未找到	No matches	該当なし	결과 없음	找不到結果
+快捷键设置	Shortcuts	ショートカット	단축키 설정	快捷鍵設定
+点击右侧按键框，再按下新的快捷键。可单独使用 F1 至 F24，其他按键请搭配 Ctrl、Alt 或 Win。编辑期间屏译的全局快捷键暂停。	Click a key field and press your new shortcut. Use F1–F24 alone or combine other keys with Ctrl, Alt or Win. PingYi pauses global shortcuts while you edit.	右側の欄をクリックし、新しいキーを押します。F1～F24 は単独で、それ以外は Ctrl、Alt、Win のいずれかと組み合わせます。設定中は PingYi のグローバルショートカットが無効になります。	오른쪽 입력란을 클릭하고 새 단축키를 누르세요. F1~F24는 단독으로, 다른 키는 Ctrl, Alt 또는 Win과 함께 사용하세요. 편집 중에는 PingYi의 전역 단축키가 일시 중지됩니다.	按一下右側的按鍵欄位，再按下新的快捷鍵。F1 至 F24 可單獨使用，其他按鍵請搭配 Ctrl、Alt 或 Win。編輯期間會暫停屏譯的全域快捷鍵。
+保存快捷键	Save shortcuts	変更を保存	단축키 저장	儲存快捷鍵
+操作	Action	操作	작업	操作
+原快捷键	Current shortcut	現在のキー	기존 단축키	原快捷鍵
+新快捷键	New shortcut	新しいキー	새 단축키	新快捷鍵
+清除	Clear	解除	지우기	清除
+清除这个快捷键	Clear this shortcut	このキーの割り当てを解除	이 단축키 지우기	清除此快捷鍵
+全局	Global	グローバル	전역	全域
+框选时	While selecting	範囲選択中	영역 선택 중	框選時
+主面板	Main panel	メインパネル	메인 패널	主面板
+设置页	Settings	設定画面	설정 화면	設定頁
+未设置	Unassigned	未設定	미지정	未設定
+请按下快捷键…	Press a shortcut…	キーを押してください…	단축키를 누르세요…	請按下快捷鍵…
+按 Esc 取消录入	Press Esc to cancel	Esc で入力をキャンセル	Esc 키로 입력 취소	按 Esc 取消輸入
+点击录入，默认 {0}	Click to assign. Default is {0}.	クリックして設定。既定は {0} です。	클릭하여 지정하세요. 기본값은 {0}입니다.	按一下即可設定，預設為 {0}。
+向下滚动可修改设置页快捷键。标有“全局”的组合键在其他窗口也能使用。	Scroll down for settings shortcuts. Global shortcuts also work in other windows.	下にスクロールすると設定画面のキーを変更できます。「グローバル」のキーは他のウィンドウでも使えます。	아래로 스크롤하면 설정 화면의 단축키를 변경할 수 있습니다. 전역 단축키는 다른 창에서도 사용할 수 있습니다.	向下捲動可修改設定頁快捷鍵。標有「全域」的組合鍵也能在其他視窗使用。
+正在录入「{0}」。按 Esc 取消录入，按退格键清除。	Set a shortcut for “{0}”. Press Esc to cancel or Backspace to clear.	「{0}」のキーを入力してください。Esc でキャンセル、Backspace で解除します。	‘{0}’ 단축키를 입력하세요. Esc로 취소하거나 Backspace로 지울 수 있습니다.	正在設定「{0}」。按 Esc 取消輸入，按 Backspace 清除。
+请搭配 Ctrl、Alt 或 Win，或单独按 F1 至 F24。按 Esc 可取消录入。	Use Ctrl, Alt or Win, or press F1–F24 alone. Press Esc to cancel.	Ctrl、Alt、Win のいずれかと組み合わせるか、F1～F24 を単独で押してください。Esc でキャンセルできます。	Ctrl, Alt 또는 Win과 함께 누르거나 F1~F24를 단독으로 누르세요. Esc로 취소할 수 있습니다.	請搭配 Ctrl、Alt 或 Win，或單獨按 F1 至 F24。按 Esc 可取消輸入。
+「{0}」与「{1}」重复使用 {2}，请修改或清除其中一项。	“{0}” and “{1}” both use {2}. Change or clear one of them.	「{0}」と「{1}」に同じキー {2} が指定されています。どちらかを変更または解除してください。	‘{0}’ 및 ‘{1}’에 모두 {2} 키가 지정되어 있습니다. 둘 중 하나를 변경하거나 지우세요.	「{0}」與「{1}」重複使用 {2}，請修改或清除其中一項。
+已填入默认快捷键，点击保存后生效。	Default shortcuts restored. Save to apply.	既定のキーに戻しました。保存すると反映されます。	기본 단축키를 불러왔습니다. 저장하면 적용됩니다.	已填入預設快捷鍵，按下儲存後生效。
+鼠标圈设置	Pointer settings	マウス追従の設定	마우스 모드 설정	滑鼠範圍設定
+停留时间	Dwell time	静止時間	대기 시간	停留時間
+停留时间（秒）	Dwell time in seconds	静止時間（秒）	대기 시간(초)	停留時間（秒）
+0.1 至 10 秒	0.1–10 seconds	0.1～10 秒	0.1~10초	0.1 至 10 秒
+秒	sec	秒	초	秒
+防抖半径	Jitter radius	ブレ許容半径	떨림 허용 반경	防抖半徑
+等待停稳时，半径内的轻微移动不会重新计时。	Small movements within this radius do not restart the timer.	この半径内で少し動いても、静止時間の計測は続きます。	이 반경 안에서 조금 움직여도 대기 시간이 초기화되지 않습니다.	等待滑鼠停穩時，半徑內的輕微移動不會重新計時。
+防抖半径（像素）	Jitter radius in pixels	ブレ許容半径（ピクセル）	떨림 허용 반경(픽셀)	防抖半徑（像素）
+2 至 80 像素	2–80 px	2～80 ピクセル	2~80픽셀	2 至 80 像素
+像素	px	px	픽셀	像素
+框宽	Box width	枠の幅	상자 너비	框寬
+框宽（像素）	Box width in pixels	枠の幅（ピクセル）	상자 너비(픽셀)	框寬（像素）
+100 至 2560 像素	100–2560 px	100～2560 ピクセル	100~2560픽셀	100 至 2560 像素
+框高	Box height	枠の高さ	상자 높이	框高
+框高（像素）	Box height in pixels	枠の高さ（ピクセル）	상자 높이(픽셀)	框高（像素）
+60 至 1600 像素	60–1600 px	60～1600 ピクセル	60~1600픽셀	60 至 1600 像素
+预览实际大小	Preview actual size	実寸でプレビュー	실제 크기 미리 보기	預覽實際大小
+仅在设置期间显示预览框，不会识别或翻译文字。	The preview only appears in settings. No text is scanned or translated.	設定中のみ枠を表示します。文字の認識や翻訳は行いません。	설정 중에만 미리 보기 상자를 표시하며 텍스트를 인식하거나 번역하지 않습니다.	僅在設定期間顯示預覽框，不會辨識或翻譯文字。
+移出框后自动翻译	Auto-translate outside box	枠の外で自動翻訳	상자 밖에서 자동 번역	移出框後自動翻譯
+用四角标记显示翻译范围	Show corner markers	翻訳範囲の四隅を表示	번역 영역 모서리 표시	顯示翻譯範圍的四角標記
+按住 {0} 预览新位置，松开后翻译。	Hold {0} to preview a new position. Release to translate.	{0} を押し続けると新しい位置を確認できます。離すと翻訳します。	{0} 키를 누르고 있으면 새 위치를 미리 볼 수 있습니다. 놓으면 번역합니다.	按住 {0} 預覽新位置，放開後翻譯。
+重定位快捷键	the reposition shortcut	位置変更のショートカット	위치 변경 단축키	重新定位快捷鍵
+开启鼠标圈后，鼠标首次停稳时自动翻译。翻译后可在框内自由移动，移出框并再次停稳后更新译文。	Pointer mode translates when the pointer first stops. Move freely inside the box. To update the translation, move outside and pause again.	マウス追従を開始すると、ポインターが最初に止まった位置で翻訳します。枠内では自由に動かせます。枠の外で再び止まると訳文を更新します。	마우스 모드에서는 포인터가 처음 멈춘 곳을 번역합니다. 상자 안에서는 자유롭게 움직이고 밖에서 다시 멈추면 번역이 갱신됩니다.	啟動滑鼠範圍模式後，滑鼠首次停穩時會自動翻譯。翻譯後可在框內自由移動，移出框並再次停穩後會更新譯文。
+开启鼠标圈后，鼠标首次停稳时自动翻译。翻译后可在框内自由移动，只有使用快捷键才会切换翻译区域。	Pointer mode translates when the pointer first stops. Move freely inside the box. Only the shortcut changes the translation area.	マウス追従を開始すると、ポインターが最初に止まった位置で翻訳します。枠内では自由に動かせます。翻訳範囲の変更にはショートカットを使います。	마우스 모드에서는 포인터가 처음 멈춘 곳을 자동으로 번역합니다. 상자 안에서는 자유롭게 움직일 수 있고, 번역 영역은 단축키로만 바꿀 수 있습니다.	啟動滑鼠範圍模式後，滑鼠首次停穩時會自動翻譯。翻譯後可在框內自由移動，只有使用快捷鍵才會切換翻譯區域。
+受当前屏幕限制，实际 {0} × {1} 像素	Limited by screen to {0} × {1} px	画面に合わせて {0} × {1} px に制限	화면 크기에 따라 {0} × {1}픽셀로 제한	受目前螢幕限制，實際為 {0} × {1} 像素
+{0} × {1} 像素	{0} × {1} px	{0} × {1} px	{0} × {1}픽셀	{0} × {1} 像素
+请填写 {0}。最多保留一位小数。	Enter a value in the range {0}, with at most one decimal place.	{0} の範囲で小数第 1 位までの数値を入力してください。	{0} 범위에서 소수점 이하 한 자리까지 입력하세요.	請填寫 {0}，最多保留一位小數。
+请填写 {0}。请使用整数。	Enter a whole number in the range {0}.	{0} の範囲で整数を入力してください。	{0} 범위의 정수를 입력하세요.	請填寫 {0}，請使用整數。
+框选翻译	Translate selected area	範囲を選んで翻訳	선택 영역 번역	框選翻譯
+全屏翻译	Translate full screen	全画面を翻訳	전체 화면 번역	全螢幕翻譯
+开关鼠标圈	Toggle pointer mode	マウス追従の切り替え	마우스 모드 켜기/끄기	切換滑鼠範圍模式
+重新定位翻译	Move translation area	翻訳範囲を移動	번역 영역 이동	重新定位翻譯
+切换原文与译文	Toggle original and translation	原文と訳文を切り替え	원문과 번역문 전환	切換原文與譯文
+立即刷新	Refresh now	今すぐ更新	지금 새로 고침	立即更新
+结束翻译	Stop translation	翻訳を終了	번역 종료	結束翻譯
+打开主面板	Open main panel	メインパネルを開く	메인 패널 열기	開啟主面板
+清除译文	Clear translations	訳文を消去	번역문 지우기	清除譯文
+开关译文留驻	Pin or unpin translations	訳文の固定を切り替え	번역문 고정/해제	切換譯文保留
+屏上双语查找	Find original or translated text	画面の原文・訳文を検索	화면에서 원문 또는 번역문 찾기	螢幕雙語搜尋
+退出屏译	Quit PingYi	PingYi を終了	PingYi 종료	結束屏譯
+取消框选	Cancel selection	範囲選択をキャンセル	영역 선택 취소	取消框選
+切换原文语言	Change source language	原文の言語を切り替え	원문 언어 전환	切換原文語言
+切换翻译引擎	Change translator	翻訳エンジンを切り替え	번역 엔진 전환	切換翻譯引擎
+切换刷新方式	Change refresh interval	更新間隔を切り替え	새로 고침 간격 전환	切換更新方式
+切换译文底色	Change background	訳文の背景を切り替え	번역 배경 전환	切換譯文底色
+显示四角标记	Show corner markers	四隅のマークを表示	모서리 표시	顯示四角標記
+恢复默认设置	Reset to defaults	既定に戻す	기본 설정 복원	還原預設設定
+保存当前设置	Save current settings	現在の設定を保存	현재 설정 저장	儲存目前設定
+切换原文方向	Change text orientation	原文の向きを切り替え	원문 방향 전환	切換原文方向
+开关小字增强	Toggle small text enhancement	小さい文字の強調を切り替え	작은 글자 강조 켜기/끄기	切換小字增強
+切换识别倍率	Change OCR zoom	認識倍率を切り替え	인식 배율 전환	切換辨識倍率
+开关动态识别	Toggle change detection	差分認識を切り替え	변경 감지 켜기/끄기	切換動態辨識
+开关本地翻译缓存	Toggle local translation cache	翻訳のローカルキャッシュを切り替え	로컬 번역 캐시 켜기/끄기	切換本機翻譯快取
+切换译文语言	Change target language	翻訳先の言語を切り替え	번역 언어 전환	切換譯文語言
+互换原文和译文语言	Swap languages	原文と訳文の言語を入れ替え	원문과 번역 언어 맞바꾸기	互換原文與譯文語言
+切换界面语言	Change interface language	表示言語を切り替え	화면 언어 전환	切換介面語言
+主窗口尚未初始化。	The main window is not ready.	メインウィンドウの準備ができていません。	메인 창이 아직 준비되지 않았습니다.	主視窗尚未初始化。
+{0}。请在快捷键设置中修改或清除。	{0}. Change or clear it in Shortcuts.	{0}。ショートカット設定で変更または解除してください。	{0}. 단축키 설정에서 변경하거나 지우세요.	{0}。請在快捷鍵設定中修改或清除。
+「{0}」的快捷键无效	The shortcut for “{0}” is invalid	「{0}」のキーは無効です	‘{0}’ 단축키가 올바르지 않습니다	「{0}」的快捷鍵無效
+「{0}」与「{1}」重复使用 {2}	“{0}” and “{1}” both use {2}	「{0}」と「{1}」に同じキー {2} が指定されています	‘{0}’ 및 ‘{1}’에 모두 {2} 키가 지정되어 있습니다	「{0}」與「{1}」重複使用 {2}
+「{0}」的 {1} 已被占用或由系统保留	{1} for “{0}” is in use or reserved by Windows	「{0}」の {1} は使用中か、システムで予約されています	‘{0}’의 {1} 키는 이미 사용 중이거나 시스템에 예약되어 있습니다	「{0}」的 {1} 已被占用或由系統保留
+屏译正在关闭。	PingYi is closing.	PingYi を終了しています。	PingYi를 종료하는 중입니다.	屏譯正在關閉。
+{0}，请修改或清除此项。	{0}. Change or clear this shortcut.	{0}。このキーを変更または解除してください。	{0}. 이 단축키를 변경하거나 지우세요.	{0}，請修改或清除此項。
+无法保存设置，请确认用户文件夹可写后重试。	Could not save settings. Check write access to your user folder and try again.	設定を保存できませんでした。ユーザーフォルダーへの書き込み権限を確認してから、もう一度お試しください。	설정을 저장하지 못했습니다. 사용자 폴더에 쓰기 권한이 있는지 확인하고 다시 시도하세요.	無法儲存設定，請確認使用者資料夾可寫入後再試。

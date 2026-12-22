@@ -223,7 +223,7 @@ internal sealed class Session : IDisposable
             windows.Add(window);
             window.Open();
         }
-        if (windows.Count == 0) throw new InvalidOperationException("所选屏幕已断开，请重新框选。");
+        if (windows.Count == 0) throw new InvalidOperationException(Ui.T("所选屏幕已断开，请重新框选。"));
         if (config.Delay > 0) timer.Start();
         Refresh();
     }
@@ -422,16 +422,18 @@ internal sealed class Session : IDisposable
         Report();
     }
 
-    private void Report()
+    // Refresh tray and toolbar text after a UI language change, without
+    // re-running recognition, changing pause state or touching the cache.
+    internal void Report()
     {
         if (disposed) return;
-        var msg = cleared ? "已清空并暂停" : Paused ? "已暂停" : waitingForRetry ? "请刷新重试" :
-            aiming ? "松开翻译" : unchanged ? "保留上次译文" :
-            config.KeepTranslations && latest.Count+retained.Count > 0 && !translating ? $"留驻 {latest.Count+retained.Count} 处" :
-            shown != null && draft == null ? $"已译 {translatedCount} 处" :
-            tracker is { IsReady: false } ? "等待停稳" :
-            current == null ? "识别中…" : translating ? "翻译中…" :
-            items.Count == 0 ? "未识别到可译文字" : translatedCount == 0 ? "无可用译文" : $"已译 {translatedCount} 处";
+        var msg = cleared ? Ui.T("已清空并暂停") : Paused ? Ui.T("已暂停") : waitingForRetry ? Ui.T("请刷新重试") :
+            aiming ? Ui.T("松开翻译") : unchanged ? Ui.T("保留上次译文") :
+            config.KeepTranslations && latest.Count+retained.Count > 0 && !translating ? Ui.F("留驻 {0} 处", latest.Count+retained.Count) :
+            shown != null && draft == null ? Ui.F("已译 {0} 处", translatedCount) :
+            tracker is { IsReady: false } ? Ui.T("等待停稳") :
+            current == null ? Ui.T("识别中…") : translating ? Ui.T("翻译中…") :
+            items.Count == 0 ? Ui.T("未识别到可译文字") : translatedCount == 0 ? Ui.T("无可用译文") : Ui.F("已译 {0} 处", translatedCount);
         Status?.Invoke(msg);
     }
 
@@ -686,7 +688,7 @@ internal sealed class Session : IDisposable
     private void Fail(Exception e)
     {
         var reason = e is InvalidOperationException or System.ComponentModel.Win32Exception
-            ? e.Message : "识别或翻译未能完成。请重新框选，或检查语言包和翻译设置。";
+            ? e.Message : Ui.T("识别或翻译未能完成。请重新框选，或检查语言包和翻译设置。");
         if (tracker == null && latest.Count+retained.Count > 0)
         {
             // A failed new line must not dismiss still-valid captions, even

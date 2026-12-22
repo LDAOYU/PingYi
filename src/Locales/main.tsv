@@ -1,0 +1,78 @@
+屏译 · 屏幕汉化	PingYi · Screen translator	PingYi · 画面翻訳	PingYi · 화면 번역	屏譯 · 螢幕翻譯
+设置	Settings	設定	설정	設定
+快捷键	Shortcuts	ショートカット	단축키	快捷鍵
+接口	API	API	API	API
+最小化	Minimize	最小化	최소화	最小化
+原位预览	Overlay preview	重ねてプレビュー	번역 미리보기	原位預覽
+点击译文，试试下方的原按钮	Click a translation to try the original button.	訳文をクリックして元のボタンを試せます。	번역을 클릭해 원래 버튼을 눌러 보세요.	點選譯文，試試下方的原按鈕
+切到译文后，原来的按钮仍可点击	The original buttons still work under the translation.	翻訳後も元のボタンをクリックできます。	번역을 표시해도 원래 버튼을 클릭할 수 있어요.	切換到譯文後，原來的按鈕仍可點選
+已点中原按钮「{0}」	Clicked “{0}”	元のボタン「{0}」をクリックしました	원래 버튼 ‘{0}’을 눌렀습니다	已點選原按鈕「{0}」
+原文语言	Source language	原文の言語	원문 언어	原文語言
+译文语言	Target language	翻訳先の言語	번역 언어	譯文語言
+自动识别 · 中英日韩	Auto · Chinese, EN, JA, KO	自動認識 · 中英日韓	자동 인식 · 중영일한	自動辨識 · 中英日韓
+翻译引擎	Translator	翻訳エンジン	번역 엔진	翻譯引擎
+翻译引擎 · 在线	Online translator	オンライン翻訳	온라인 번역	線上翻譯引擎
+本地离线 · 免费	Offline · Free	オフライン · 無料	오프라인 · 무료	本機離線 · 免費
+动态刷新	Smart refresh	差分更新	변경 영역 새로 고침	動態更新
+刷新频率	Refresh interval	更新間隔	새로 고침 간격	更新頻率
+仅翻译一次	Once	1 回のみ	한 번만 번역	僅翻譯一次
+每 1.5 秒	Every 1.5 s	1.5 秒ごと	1.5초마다	每 1.5 秒
+每 0.75 秒	Every 0.75 s	0.75 秒ごと	0.75초마다	每 0.75 秒
+每 3 秒	Every 3 s	3 秒ごと	3초마다	每 3 秒
+译文底色	Background	訳文の背景	번역 배경	譯文底色
+跟随原背景	Match original	元の背景に合わせる	원래 배경에 맞춤	跟隨原背景
+深色底 · 白字	Dark · White text	暗い背景・白文字	어두운 배경 · 흰 글자	深色底 · 白字
+浅色底 · 黑字	Light · Black text	明るい背景・黒文字	밝은 배경 · 검은 글자	淺色底 · 黑字
+鼠标圈模式	Pointer mode	マウス追従	마우스 모드	滑鼠範圍模式
+手动移框	Manual	手動移動	수동 이동	手動移框
+停稳 {0:0.0} 秒	Hold still for {0:0.0} s	{0:0.0} 秒静止	{0:0.0}초 정지	停留 {0:0.0} 秒
+防抖半径 {0} 像素，翻译后可在框内自由移动	Ignore movement up to {0} px. Move freely inside the translated area.	{0} ピクセルまでの揺れを無視します。翻訳後は枠内を自由に移動できます。	{0}px 이내의 움직임은 무시합니다. 번역 후에는 영역 안에서 자유롭게 움직일 수 있습니다.	防抖半徑 {0} 像素，翻譯後可在框內自由移動
+轻按 {0} 重新定位，长按预览，松开翻译	Tap {0} to move. Hold to preview and release to translate.	{0} で移動。長押しでプレビュー、離すと翻訳します。	{0} 키로 이동하고, 길게 눌러 미리 본 후 놓으면 번역합니다.	輕按 {0} 重新定位，長按預覽，放開翻譯
+可在快捷键设置中绑定“重新定位翻译”	Assign a shortcut to move the translation area.	ショートカットで翻訳範囲の移動キーを設定できます。	단축키 설정에서 번역 영역 이동 키를 지정하세요.	可在快捷鍵設定中綁定「重新定位翻譯」
+启动	Start	開始	시작	啟動
+框选区域	Select area	範囲を選択	영역 선택	選取範圍
+全屏	Full screen	全画面	전체 화면	全螢幕
+切换原文	Original	原文を表示	원문 보기	切換原文
+清除留驻译文	Clear pinned	固定を解除	고정 지우기	清除保留譯文
+查找译文	Find text	画面内検索	번역 찾기	尋找譯文
+托盘右键	Right-click tray	トレイを右クリック	트레이 우클릭	右鍵點選圖示
+托盘单击	Click tray	トレイをクリック	트레이 클릭	點選圖示
+重新框选	Select new area	範囲を再選択	영역 다시 선택	重新選取範圍
+开启鼠标圈	Start pointer mode	マウス追従を開始	마우스 모드 시작	啟動滑鼠範圍模式
+关闭鼠标圈	Stop pointer mode	マウス追従を停止	마우스 모드 종료	關閉滑鼠範圍模式
+关闭屏上查找	Close search	画面内検索を閉じる	화면 검색 닫기	關閉螢幕搜尋
+恢复译文	Resume translation	翻訳を再開	번역 재개	恢復翻譯
+切换原文并暂停	Show original and pause	原文を表示して一時停止	원문 표시 후 일시 중지	切換原文並暫停
+清除译文并暂停	Clear and pause	訳文を消して一時停止	번역 지우고 일시 중지	清除譯文並暫停
+屏译 · 单击打开面板	PingYi · Click to open	PingYi · クリックで開く	PingYi · 클릭하여 열기	屏譯 · 點選開啟面板
+屏译 · 鼠标圈	PingYi · Pointer	PingYi · マウス追従	PingYi · 마우스	屏譯 · 滑鼠範圍
+本地命中 {0} 条	{0} cached	キャッシュ {0} 件	캐시 {0}건	快取命中 {0} 筆
+请求 {0} 次	{0} API calls	API {0} 回	API 요청 {0}회	請求 {0} 次
+单击结束	Click to stop	クリックで終了	클릭하여 종료	點選結束
+显示器配置有变，请重新选择翻译范围。	Display configuration changed. Select the area again.	画面構成が変わりました。翻訳範囲を選び直してください。	디스플레이 구성이 바뀌었습니다. 번역 영역을 다시 선택하세요.	顯示器設定已變更，請重新選取翻譯範圍。
+请先翻译一块区域，等译文出现后再查找。	Translate an area first, then search the results.	翻訳が表示されてから検索してください。	영역을 먼저 번역한 후 결과를 검색하세요.	請先翻譯一個區域，等譯文出現後再搜尋。
+重新定位失败，请重试。	Couldn’t move the area. Try again.	範囲を移動できませんでした。もう一度お試しください。	영역을 이동하지 못했습니다. 다시 시도하세요.	重新定位失敗，請重試。
+无法保存留驻设置，请检查用户文件夹写入权限。	Couldn’t save the pin setting. Check your folder permissions.	固定設定を保存できません。ユーザーフォルダーの書き込み権限を確認してください。	고정 설정을 저장할 수 없습니다. 사용자 폴더의 쓰기 권한을 확인하세요.	無法儲存保留設定，請檢查使用者資料夾的寫入權限。
+无法写入本地设置，下次启动需重新选择。	Couldn’t save these settings. You’ll need to select them again next time.	設定を保存できませんでした。次回起動時に再設定してください。	설정을 저장하지 못했습니다. 다음에 시작할 때 다시 선택하세요.	無法寫入本機設定，下次啟動時需重新選擇。
+当前原文语言还不能作为译文语言。	This source language isn’t available as a target.	この原文の言語は翻訳先に指定できません。	현재 원문 언어는 번역 언어로 선택할 수 없습니다.	目前的原文語言尚無法設為譯文語言。
+离线仅支持英语译为简体中文。其他语言请选择在线模型。	Offline supports English to Simplified Chinese. Choose an online model for other languages.	オフラインは英語から簡体字中国語への翻訳に対応します。ほかの言語はオンラインモデルを選択してください。	오프라인은 영어에서 중국어 간체로만 번역합니다. 다른 언어는 온라인 모델을 선택하세요.	離線僅支援英語翻譯成簡體中文。其他語言請選擇線上模型。
+原文和译文语言相同，请选择不同的语言。	Choose different source and target languages.	原文と翻訳先に異なる言語を選択してください。	원문과 번역 언어를 다르게 선택하세요.	原文與譯文語言相同，請選擇不同的語言。
+已选在线翻译。{0}	Online translation is selected. {0}	オンライン翻訳を選択中です。{0}	온라인 번역을 선택했습니다. {0}	已選線上翻譯。{0}
+中文	Chinese	中国語	중국어	中文
+目标语言	the target language	翻訳先の言語	번역 언어	目標語言
+本机识别，跳过{0}。仅发送待译文字，可能计费。	Local OCR skips {0}. Only text for translation is sent. Fees may apply.	端末で認識し、{0}をスキップします。翻訳する文字だけを送信します。料金が発生する場合があります。	기기에서 인식하고 {0} 텍스트는 건너뜁니다. 번역할 텍스트만 전송하며 요금이 발생할 수 있습니다.	本機辨識，跳過{0}。僅傳送待譯文字，可能計費。
+离线只翻译英语。要同时翻译日语和韩语，请选择在线模型。	Offline mode translates English only. Choose an online model for Japanese and Korean.	オフラインでは英語のみ翻訳します。日本語と韓国語の翻訳にはオンラインモデルを選択してください。	오프라인에서는 영어만 번역합니다. 일본어와 한국어는 온라인 모델을 선택하세요.	離線只翻譯英語。若要同時翻譯日語和韓語，請選擇線上模型。
+本地翻译缓存已关闭。	Local cache is off.	キャッシュはオフです。	로컬 캐시가 꺼져 있습니다.	本機翻譯快取已關閉。
+译文在本机加密缓存。	Translations are cached securely on this PC.	訳文はこの PC に暗号化して保存されます。	번역은 이 PC에 암호화되어 저장됩니다.	譯文以加密方式快取於本機。
+仅向所选接口发送待译文字，可能计费。	Only text for translation is sent to the selected API. Fees may apply.	翻訳する文字だけを指定の API に送信します。料金が発生する場合があります。	번역할 텍스트만 선택한 API에 전송합니다. 요금이 발생할 수 있습니다.	僅向所選介面傳送待譯文字，可能計費。
+离线英译中，截图和文字均在本机处理。	Offline English to Chinese. Images and text stay on this PC.	オフライン英中翻訳。画像も文字も端末内で処理します。	영어에서 중국어로 오프라인 번역합니다. 이미지와 텍스트는 이 PC에서 처리합니다.	離線英譯中，截圖和文字皆在本機處理。
+无法打开框选窗口，请检查显示器配置。	Couldn’t open the selector. Check your display settings.	範囲選択画面を開けません。ディスプレイの設定を確認してください。	영역 선택 창을 열 수 없습니다. 디스플레이 설정을 확인하세요.	無法開啟選取視窗，請檢查顯示器設定。
+已保留上次译文	Previous translation kept	前回の訳文を保持しました	이전 번역 유지	已保留上次譯文
+已暂停自动移框，可按重定位键重试。	Automatic movement paused. Use the reposition key to retry.	自動移動を一時停止しました。移動キーで再試行できます。	자동 이동을 중지했습니다. 위치 이동 키로 다시 시도하세요.	已暫停自動移框，可按重新定位鍵重試。
+可手动刷新重试。	Refresh to try again.	更新して再試行できます。	새로 고침으로 다시 시도하세요.	可手動更新重試。
+本地缓存暂不可用	Local cache unavailable	キャッシュを利用できません	로컬 캐시 사용 불가	本機快取暫時無法使用
+本轮继续使用内存缓存。可在译文设置中检查或清空本地缓存。	This session will use memory. Check or clear the local cache in Settings.	今回はメモリを使います。設定でキャッシュを確認または消去できます。	이번에는 메모리를 사용합니다. 설정에서 로컬 캐시를 확인하거나 지우세요.	本次繼續使用記憶體快取。可在設定中檢查或清空本機快取。
+屏译已启动	PingYi is running	PingYi を開始しました	PingYi 실행 중	屏譯已啟動
+{0} 切换原文，{1} 结束翻译。	{0} toggles the original. {1} stops translation.	{0} で原文を切り替え、{1} で翻訳を終了します。	{0} 키로 원문을 전환하고 {1} 키로 번역을 종료합니다.	{0} 切換原文，{1} 結束翻譯。
+右键托盘图标切换原文，单击图标结束翻译。	Right-click the tray icon for the original. Click to stop.	トレイアイコンを右クリックして原文を表示し、クリックで終了します。	트레이 아이콘을 우클릭해 원문을 보고 클릭하여 종료하세요.	在系統匣圖示上按右鍵可切換原文，點選圖示可結束翻譯。
+启动翻译失败。{0}	Couldn’t start translation. {0}	翻訳を開始できませんでした。{0}	번역을 시작하지 못했습니다. {0}	啟動翻譯失敗。{0}

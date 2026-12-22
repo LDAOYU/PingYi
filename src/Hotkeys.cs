@@ -106,7 +106,8 @@ internal sealed class Hotkeys : IDisposable
         (HotAction.FindPrevious,   "上一处",         "Shift+F3"),
         (HotAction.FindClose,      "关闭查找",       "Esc"),
         (HotAction.TargetLanguage, "切换译文语言",   "Ctrl+0"),
-        (HotAction.SwapLanguages,  "互换原文和译文语言", "Ctrl+Shift+L")
+        (HotAction.SwapLanguages,  "互换原文和译文语言", "Ctrl+Shift+L"),
+        (HotAction.UiLanguage,     "切换界面语言",    "Ctrl+Shift+U")
     };
 
     private const int FirstId = 0x5100, WmHotkey = 0x0312;
@@ -124,11 +125,11 @@ internal sealed class Hotkeys : IDisposable
     {
         this.hwnd = hwnd;
         this.onPress = onPress;
-        source = HwndSource.FromHwnd(hwnd) ?? throw new InvalidOperationException("主窗口尚未初始化。");
+        source = HwndSource.FromHwnd(hwnd) ?? throw new InvalidOperationException(Ui.T("主窗口尚未初始化。"));
         source.AddHook(Hook);
     }
 
-    internal string Warning => errors.Count == 0 ? "" : string.Join("；", errors.Values) + "。请在快捷键设置中修改或清除。";
+    internal string Warning => errors.Count == 0 ? "" : Ui.F("{0}。请在快捷键设置中修改或清除。", string.Join(Environment.NewLine, errors.Values));
     internal IReadOnlyDictionary<HotAction, string> Errors => errors;
     internal string Label(HotAction action) => active.TryGetValue(action, out var chord) ? chord.ToString() : "";
     internal int VirtualKey(HotAction action) => active.TryGetValue(action, out var chord) ? chord.Vk : 0;
@@ -145,7 +146,7 @@ internal sealed class Hotkeys : IDisposable
         HotAction.Defaults => Scope.Pointer | Scope.Display,
         HotAction.Save => Scope.Api | Scope.Pointer | Scope.Display,
         HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale or HotAction.DynamicRefresh => Scope.Display,
-        HotAction.PersistCache or HotAction.ClearCache => Scope.Display,
+        HotAction.PersistCache or HotAction.ClearCache or HotAction.UiLanguage => Scope.Display,
         HotAction.FindNext or HotAction.FindPrevious or HotAction.FindClose => Scope.Find,
         _ => Scope.Pointer
     };
@@ -164,7 +165,7 @@ internal sealed class Hotkeys : IDisposable
     {
         foreach (var (action,control) in targets)
         {
-            var caption = Actions.First(x=>x.Action==action).Name;
+            var caption = Ui.T(Actions.First(x=>x.Action==action).Name);
             control.ToolTip = (caption + "  " + Label(action)).TrimEnd();
             // A registered global key is delivered to the main HWND even while
             // a modal dialog is active. Let the active dialog edit its draft.
@@ -228,9 +229,9 @@ internal sealed class Hotkeys : IDisposable
             string? value = settings == null ? fallback : settings.GetValueOrDefault(action, fallback);
             if (string.IsNullOrWhiteSpace(value)) continue;
             if (!HotChord.TryParse(value, out var chord) || (!chord.Valid && action is not (HotAction.CancelPick or HotAction.FindClose)))
-                errors[action] = $"「{name}」的快捷键无效";
+                errors[action] = Ui.F("「{0}」的快捷键无效", Ui.T(name));
             else if (seen.FirstOrDefault(x => x.Key == chord && Overlap(action, x.Action)).Name is { } other)
-                errors[action] = $"「{name}」与「{other}」重复使用 {chord}";
+                errors[action] = Ui.F("「{0}」与「{1}」重复使用 {2}", Ui.T(name), Ui.T(other), chord);
             else
             {
                 seen.Add((action, chord, name));
@@ -238,7 +239,7 @@ internal sealed class Hotkeys : IDisposable
                 if (action > HotAction.Quit || Native.RegisterHotKey(hwnd, FirstId + (int)action, NoRepeat | (uint)chord.Modifiers, (uint)chord.Vk))
                     active.Add(action, chord);
                 else
-                    errors[action] = $"「{name}」的 {chord} 已被占用或由系统保留";
+                    errors[action] = Ui.F("「{0}」的 {1} 已被占用或由系统保留", Ui.T(name), chord);
             }
         }
     }
@@ -274,19 +275,19 @@ internal sealed class Hotkeys : IDisposable
     // so another capture cannot trigger a partially registered action.
     internal string TrySave(Settings config, Dictionary<HotAction, string> bindings)
     {
-        if (disposed) return "屏译正在关闭。";
+        if (disposed) return Ui.T("屏译正在关闭。");
         Register(bindings);
         if (errors.Count > 0)
         {
             Release();
-            return errors.Values.First() + "，请修改或清除此项。";
+            return Ui.F("{0}，请修改或清除此项。", errors.Values.First());
         }
         var next = config with { Shortcuts = bindings };
         try { next.Save(!string.IsNullOrEmpty(next.SavedKey)); }
         catch
         {
             Release();
-            return "无法保存设置，请确认用户文件夹可写后重试。";
+            return Ui.T("无法保存设置，请确认用户文件夹可写后重试。");
         }
         config.Shortcuts = next.Shortcuts;
         config.SavedKey = next.SavedKey;

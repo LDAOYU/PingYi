@@ -21,7 +21,8 @@ public partial class ApiWindow : Window
         InitializeComponent();
         instructions = Info.Text;
         var target = TranslationLanguage.Match(settings.TargetLanguage)!;
-        ApiHint.Text = $"测试会发送一句示例，翻译为{target.Name}，可能产生少量费用。保存后会记住在线模式和模型。使用密钥的接口可勾选加密保存，重启后免填。";
+        ApiHint.Text = Ui.F("测试会发送一句示例，翻译为{0}，可能产生少量费用。保存后会记住在线模式和模型。使用密钥的接口可勾选加密保存，重启后免填。",
+            Ui.T(target.Name));
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Provider.SelectedIndex = settings.Custom ? 1 : 0;
         BaseUrl.Text = settings.Endpoint;
@@ -73,7 +74,7 @@ public partial class ApiWindow : Window
         if (Secret.Password.Length > 0)
         {
             Secret.Clear();
-            Message("地址已变更。请确认服务商并重新输入密钥。");
+            Message(Ui.T("地址已变更。请确认服务商并重新输入密钥。"));
         }
     }
     private Settings Read() => initial with
@@ -87,8 +88,8 @@ public partial class ApiWindow : Window
         Apply.IsEnabled = Provider.IsEnabled = BaseUrl.IsEnabled = Model.IsEnabled = Secret.IsEnabled = Remember.IsEnabled = idle;
         Test.IsEnabled = idle || operation == Test;
         FetchModels.IsEnabled = idle || operation == FetchModels;
-        Test.Content = operation == Test ? "取消测试" : "测试翻译";
-        FetchModels.Content = operation == FetchModels ? "取消获取" : "获取模型";
+        Test.Content = operation == Test ? Ui.T("取消测试") : Ui.T("测试翻译");
+        FetchModels.Content = operation == FetchModels ? Ui.T("取消获取") : Ui.T("获取模型");
     }
     private async void Connect(object sender, RoutedEventArgs e)
     {
@@ -106,18 +107,18 @@ public partial class ApiWindow : Window
             SetBusy((Button)sender);
             if (sender == FetchModels)
             {
-                Message("正在获取模型列表…");
+                Message(Ui.T("正在获取模型列表…"));
                 var names = await Remote.ListModelsAsync(s, request.Token);
                 request.Token.ThrowIfCancellationRequested();
                 Model.ItemsSource = names;
                 Model.SelectedIndex = Array.IndexOf(names, s.Model);
                 Model.Text = s.Model;
-                Message($"已获取 {names.Length} 个模型。请选择支持对话的模型，再测试翻译。");
+                Message(Ui.F("已获取 {0} 个模型。请选择支持对话的模型，再测试翻译。", names.Length));
                 showList = true;
             }
             else
             {
-                Message("正在翻译示例句…");
+                Message(Ui.T("正在翻译示例句…"));
                 // Always test a real translation direction, even if the panel currently has identical languages.
                 var source = TranslationLanguage.Match(s.Language);
                 if (source == null || source.Tag == s.TargetLanguage)
@@ -126,11 +127,11 @@ public partial class ApiWindow : Window
                 var result = await Remote.TranslateAsync(s with { Language=source.Tag },
                     new[] { sample }, request.Token);
                 request.Token.ThrowIfCancellationRequested();
-                Message("连接成功，示例译文为「" + result[0] + "」。");
+                Message(Ui.F("连接成功，示例译文为「{0}」。", result[0]));
             }
         }
-        catch (OperationCanceledException) { if (!closed) Message(sender == FetchModels ? "已取消获取模型。" : "已取消翻译测试。"); }
-        catch (Exception ex) { if (!closed) Message(ex is InvalidOperationException ? ex.Message : "请求失败，请检查服务商和接口参数。", true); }
+        catch (OperationCanceledException) { if (!closed) Message(sender == FetchModels ? Ui.T("已取消获取模型。") : Ui.T("已取消翻译测试。")); }
+        catch (Exception ex) { if (!closed) Message(ex is InvalidOperationException ? ex.Message : Ui.T("请求失败，请检查服务商和接口参数。"), true); }
         finally
         {
             pending = null;
@@ -152,6 +153,6 @@ public partial class ApiWindow : Window
             Result = s;
             DialogResult = true;
         }
-        catch (Exception ex) { Message(ex is InvalidOperationException ? ex.Message : "无法保存设置，请检查用户文件夹是否可写。", true); }
+        catch (Exception ex) { Message(ex is InvalidOperationException ? ex.Message : Ui.T("无法保存设置，请检查用户文件夹是否可写。"), true); }
     }
 }

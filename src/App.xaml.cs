@@ -33,7 +33,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show("屏译启动失败。\n" + ex.Message, "屏译");
+            MessageBox.Show(Ui.T("屏译启动失败。") + "\n" + ex.Message, Ui.T("屏译"));
             Shutdown(1);
         }
     }

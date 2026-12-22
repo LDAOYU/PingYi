@@ -46,12 +46,12 @@ internal static class ScreenReader
     internal static Bitmap Capture(Rectangle region)
     {
         if (region.Width <= 0 || region.Height <= 0)
-            throw new ArgumentException("请重新选择识别区域。", nameof(region));
+            throw new ArgumentException(Ui.T("请重新选择识别区域。"), nameof(region));
         var bitmap = new Bitmap(region.Width, region.Height, PixelFormat.Format32bppRgb);
         try
         {
             var screen = GetDC(IntPtr.Zero);
-            if (screen == IntPtr.Zero) throw new InvalidOperationException("无法获取桌面画面。");
+            if (screen == IntPtr.Zero) throw new InvalidOperationException(Ui.T("无法获取桌面画面。"));
             try
             {
                 using var g = Graphics.FromImage(bitmap);
@@ -61,7 +61,7 @@ internal static class ScreenReader
                     const uint SrcCopy = 0x00CC0020, CaptureBlt = 0x40000000;
                     if (!BitBlt(target, 0, 0, region.Width, region.Height, screen, region.X, region.Y,
                         SrcCopy | CaptureBlt))
-                        throw new Win32Exception(Marshal.GetLastWin32Error(), "屏幕截取失败，请检查所选范围。");
+                        throw new Win32Exception(Marshal.GetLastWin32Error(), Ui.T("屏幕截取失败，请检查所选范围。"));
                 }
                 finally { g.ReleaseHdc(target); }
             }
@@ -95,7 +95,7 @@ internal static class ScreenReader
         token.ThrowIfCancellationRequested();
         var language = new Language(string.IsNullOrWhiteSpace(languageTag) ? "en-US" : languageTag);
         var engine = OcrEngine.TryCreateFromLanguage(language)
-            ?? throw new InvalidOperationException($"请先在 Windows 的语言选项中安装“{language.DisplayName}”的文字识别功能。");
+            ?? throw new InvalidOperationException(Ui.F("请先在 Windows 的语言选项中安装“{0}”的文字识别功能。", language.DisplayName));
 
         // Windows OCR benefits from larger UI glyphs. Cap both the dimensions
         // and total pixel count to bound working memory on high-resolution screens.

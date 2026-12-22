@@ -253,8 +253,8 @@ internal static class CaptionPainter
             dc.DrawText(text,new Point(Math.Round(x-text.Width/2),Math.Round(y-(text.Height+text.OverhangAfter-text.Extent/2))));
         }
         double first=height*.47, second=height*.79;
-        Label("原文",width*.25,height*.19,12,mint);
-        Label("译文",width*.75,height*.19,12,mint);
+        Label(Ui.T("原文"),width*.25,height*.19,12,mint,Ui.Current);
+        Label(Ui.T("译文"),width*.75,height*.19,12,mint,Ui.Current);
         Label(original1,width*.25,first,19,white,source);
         Label(original2,width*.25,second,14,white,source);
         Caption Sample(double center,string cn,int em,int w)

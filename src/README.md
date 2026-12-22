@@ -1,4 +1,4 @@
-# 屏译 1.12.0 开发说明
+# 屏译 1.13.0 开发说明
 
 主程序采用 .NET 8 WPF，进程使用 PerMonitorV2。手动选择原文语言时，已安装对应组件的机器使用 Windows OCR，其他机器使用随包模型。自动模式使用中英日韩混合识别。独立的 CTranslate2 子进程在 CPU 上做离线英译中。运行时模型路径相对于主程序目录解析。
 
@@ -12,6 +12,9 @@
 输出为 便携版\屏译.exe 和 屏译-Windows-x64.zip。glossary.tsv 是编入主程序的制表符分隔词典，修改后需重新发布。
 
 ## 组件
+
+* Ui.props 将 Locales 目录下的 TSV 文案编入程序。每行依次为简体中文、英语、日语、韩语、繁体中文，第一列也是资源键。各列保留相同的格式占位符。Ui.cs 提供代码用的文案，UiResources.cs 在保存后更新 WPF 动态资源和字体。UiLanguage 独立于识别与翻译语言，旧配置默认使用简体中文。
+* 在 Windows 上安装 .NET 8 SDK 和 FFmpeg 后，从项目根目录运行 `.\build\pointer-demo.ps1` 可重新生成首页动图。test/PointerDemo 用 PointerTracker 判断鼠标停稳和防抖，离屏绘制示例编辑器、译文和操作效果，无需截屏或调用翻译服务。
 
 * ScreenReader.cs 负责 BitBlt、灰度预处理、Windows OCR、分栏和背景色采样。它补偿 OCR 自动纠偏角，从原图估算笔画高度、字号和中心。
 * AutoDetector.cs 为所有随包识别模型定位整行文字，按图像大小限制倍率并将大图分块推理。拼回概率图后提取连通区域，再按原图笔画和空白修正标签边界。
@@ -34,6 +37,8 @@
 * MainWindow 管理主面板和托盘，ApiWindow、PointerWindow 和 DisplayWindow 分别提供接口、鼠标圈和译文设置，Toolbar 提供选区外控制条。模型目录使用与 Chat Completions 相同的基址请求 GET /models，不需要预填模型名。
 
 ## 验证
+
+AppTest 校验界面资源和格式参数，打开设置切换五种语言，检查托盘、预览、取消、保存、重启和翻译中的切换，并用本机监听器确认切换界面时没有额外的模型请求。
 
 AutoOcrTest --manual 用 24 种语言的合成菜单逐一验证随包模型，检查原文内容、位置和方向。AppTest 遍历原文选项，验证模拟接口收到的翻译方向、切换语言时的本地预览和重启后的选择，并在纯汉字日语菜单上比较手选与自动识别。
 

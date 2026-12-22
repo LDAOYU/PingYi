@@ -41,9 +41,12 @@ internal static class HotkeyChecks
     {
         var app = new App();
         app.InitializeComponent();
+        UiResources.Apply("zh-Hans");
         Settings.Root = Path.Combine(AppContext.BaseDirectory, "isolated-settings");
         var actions = Enum.GetValues<HotAction>();
         Check(Hotkeys.Actions.Select(a => a.Action).SequenceEqual(actions), "All actions listed");
+        Check(Hotkeys.Overlap(HotAction.UiLanguage,HotAction.Orientation) &&
+            !Hotkeys.Overlap(HotAction.UiLanguage,HotAction.Language),"UI language shortcut is local to settings");
         Check(Hotkeys.Overlap(HotAction.TargetLanguage,HotAction.Language) &&
             Hotkeys.Overlap(HotAction.SwapLanguages,HotAction.Engine) &&
             !Hotkeys.Overlap(HotAction.SwapLanguages,HotAction.TestApi),
