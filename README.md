@@ -1,8 +1,8 @@
 # 屏译 PingYi
 
-在屏幕原文位置直接显示译文。同一画面里的英语、日语、韩语可以一起译成中文，已有中文保持原样。点击译文、拖动或滚动时，下方的软件照常接收鼠标操作。自带离线英译中，在线可选 24 种译文语言。
+在屏幕原文位置直接显示译文，点击、拖动和滚动仍由下方的软件接收。原文和译文都能手动选择 24 种语言。中英日韩同屏时可自动识别并跳过已有中文。自带离线英译中。
 
-PingYi is a Windows screen translator with a click-through overlay. It recognizes Chinese, English, Japanese and Korean together on your device. Translate English into Simplified Chinese offline or choose from 24 target languages online.
+PingYi is a Windows screen translator with a click-through overlay. Choose from 24 source and target languages or automatically recognize Chinese, English, Japanese and Korean together. Text recognition runs locally. Offline translation supports English to Simplified Chinese.
 
 **[下载 Windows x64 便携版](https://github.com/LDAOYU/PingYi/releases/latest/download/PingYi-Windows-x64.zip)** · [版本记录](https://github.com/LDAOYU/PingYi/releases) · [使用说明](使用说明.txt) · [仅限非商业使用](LICENSE)
 
@@ -16,7 +16,21 @@ PingYi is a Windows screen translator with a click-through overlay. It recognize
 2. 双击 `屏译.exe`。离线英译中无需密钥。要同时翻译多种语言，请先在“接口设置”选择支持多语言的在线模型。
 3. 切到要翻译的软件，按 **Ctrl+Alt+Q**，在文字周围留一点空白，拖框后松手。按 **Ctrl+Alt+W** 对照原文，按 **Ctrl+Alt+E** 结束翻译。
 
-## 1.11.0 根据附近文字识别日语汉字
+## 1.12.0 手动选择原文语言
+
+打开主面板左侧的**原文语言**，选择日语、韩语、法语等固定语言。右侧选择译文语言。除离线英译中外，请选择支持相应语言的在线模型。原文和译文各有 24 种选择，完整解压便携包即可识别，无需另装 Windows 语言包。
+
+<img src="docs/source-panel.png" width="410" alt="手动选择日语原文和简体中文译文">
+
+| 画面 | 原文语言怎么选 |
+| --- | --- |
+| 日语游戏里只有“設定”“保存”等汉字 | 选**日语**，即使周围没有假名也会按日语翻译 |
+| 日语和中文出现在同一画面 | 选**自动识别 · 中英日韩**，译为中文时跳过识别到的中文 |
+| 俄语游戏、法语网页等 | 手选对应的原文语言，框选、全屏和鼠标圈都适用 |
+
+按 **Ctrl+1** 循环切换原文，**Ctrl+0** 切换译文，**Ctrl+Shift+L** 互换两种固定语言。选择会自动保存。切换语言和查看示例不发起翻译请求。
+
+## 根据附近文字识别日语汉字
 
 在主面板将原文语言设为 **自动识别 · 中英日韩**，译文语言选 **简体中文**，再选在线模型。框选、全屏和鼠标圈均可使用，重启后会记住选择。
 
@@ -28,7 +42,7 @@ PingYi is a Windows screen translator with a click-through overlay. It recognize
 
 图中有 12 处文字。模拟接口只收到一批 6 条日语，右栏中文没有发送。程序在同一次请求中标明哪些条目是日语汉字，判断语言不额外调用 API。把左边的假名换成中文后，原来覆盖“設定”和“保存”的译文会消失。切回日语或开启缓存后重启，均可复用已有译文。
 
-如果只圈住纯汉字，试着多框进一两行日语菜单。中日共用词仍可能误判，遇到全是汉字的日语界面，可安装 Windows 日语 OCR 并将原文语言固定为日语。
+如果只圈住纯汉字，试着多框进一两行日语菜单。中日共用词仍可能误判，遇到全是汉字的日语界面，可直接将原文语言固定为日语。
 
 ## 同屏识别中英日韩
 
@@ -47,8 +61,8 @@ PingYi is a Windows screen translator with a click-through overlay. It recognize
 
 <img src="docs/auto-panel.png" width="48%" alt="自动识别中英日韩"> <img src="docs/languages.png" width="48%" alt="固定英语译为日语">
 
-- **固定原文语言**来自本机已安装的 Windows OCR 语言。点中间的双箭头可互换语言。需要新增固定原文时，请先安装对应的 Windows 文字识别组件，然后重启屏译。自动识别时双箭头不可用。
-- **在线译文**支持简体中文、繁体中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、乌克兰语、越南语、泰语、印尼语、马来语、荷兰语、波兰语、土耳其语、瑞典语、捷克语、印地语、阿拉伯语和希伯来语。翻译效果取决于所选模型。原位预览使用内置示例，切换语言无需请求接口。
+- **手动原文和译文**支持简体中文、繁体中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、乌克兰语、越南语、泰语、印尼语、马来语、荷兰语、波兰语、土耳其语、瑞典语、捷克语、印地语、阿拉伯语和希伯来语。
+- **识别方式**优先使用已安装的 Windows OCR，缺少对应组件时使用随包模型。Windows 上额外安装的识别语言也会出现在原文列表。固定模式把选区里的待译文字都按所选语言处理，画面里有多种语言时请注意选区。字号、字体和背景会影响识别效果，译文质量取决于所选模型。
 - **离线**支持英语译为简体中文。选择其他组合时请手动选择在线模型。应用不会因为换了语言就自动联网。
 - **升级**时沿用已保存的模型、密钥和简中缓存。1.8.0 没有记录引擎选择，升级后首次默认离线，选择一次在线模型即可。若服务需要密钥，勾选“用当前 Windows 账户加密保存密钥”后即可跨次使用。未勾选仍记住模式和模型，重启后需重新输入密钥。
 

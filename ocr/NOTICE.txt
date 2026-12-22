@@ -1,4 +1,4 @@
-屏译 · 混合语言文字识别
+屏译 · 本地文字识别
 以下模型及其元数据适用 Apache License 2.0。完整许可见同目录 LICENSE-Apache-2.0.txt。
 
 PP-OCRv5 mobile models
@@ -10,8 +10,8 @@ https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/rapidocr/default_models.
 https://rapidai.github.io/RapidOCRDocs/main/en/model_licenses/
 
 PingYi distributes the following RapidOCR v3.10.0 ONNX files unchanged
-apart from filenames. The text tables ch.txt and ko.txt are UTF-8 exports
-of the recognition models' own character metadata, with a final LF.
+apart from filenames. Each recognition model's matching .txt file is a
+UTF-8 export of its own character metadata, with a final LF.
 
 det.onnx  PP-OCRv5_mobile_det
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx
@@ -19,3 +19,28 @@ ch.onnx   PP-OCRv5_mobile_rec
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx
 ko.onnx   korean_PP-OCRv5_mobile_rec
 https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx
+latin.onnx   latin_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx
+eslav.onnx   eslav_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx
+th.onnx   th_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile.onnx
+devanagari.onnx   devanagari_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile.onnx
+arabic.onnx   arabic_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.onnx
+
+Vietnamese recognition model and character table
+vi.onnx (ppocrv5_vi_rec.onnx) and vi.txt (vi_dict.txt)
+Fine-tuned and exported by dekthedev (hoanghero125) from PaddlePaddle's
+latin_PP-OCRv5_mobile_rec. The expanded vocabulary and model are distributed
+under Apache License 2.0. Only the filenames have changed in PingYi.
+https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec
+https://huggingface.co/dekthedev/PP-OCRv5-mobile-rec-vi-synth-RK3588/tree/6bf8e49a3e20eefc3b1f719b49038d22cba57706
+
+Hebrew recognition model and character table
+he.onnx (server-svtrv2/ctc.int8.onnx) and he.txt (charset_v2f.txt)
+Rivok Labs, paddleocr-hebrew, Copyright 2026 paddleocr-hebrew contributors.
+Distributed unchanged apart from filenames under the Apache License 2.0.
+See the accompanying LICENSE-Rivok.txt and NOTICE-Rivok.txt.
+https://huggingface.co/Rivok/paddleocr-hebrew/tree/2df59d5205b392e22a2862275d637e442a90dc7d

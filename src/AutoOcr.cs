@@ -7,14 +7,15 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
 namespace PingYi;
 
-// One detector for all four scripts. Both recognizers see the same line, so
-// alternative readings never create a second overlay or translation request.
+// One detector for all scripts. Only automatic mode compares two readings.
+// A fixed source uses one recognizer, independent of surrounding text.
 internal static class AutoOcr
 {
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory,"ocr");
@@ -22,6 +23,31 @@ internal static class AutoOcr
     private static readonly Lazy<Recognizer> General = new(() => new("ch"));
     private static readonly Lazy<Recognizer> Korean = new(() => new("ko"));
     private static readonly SemaphoreSlim Gate = new(1);
+    private static Recognizer? extra;
+
+    // Only known model identifiers reach the file loader. No paths are
+    // constructed from the user's language tag.
+    internal static string? ModelFor(string tag) => tag.Split('-')[0].ToLowerInvariant() switch
+    {
+        "zh" or "ja" or "en"=>"ch",
+        "ko"=>"ko",
+        "fr" or "de" or "es" or "pt" or "it" or "id" or "ms" or "nl" or "pl" or "tr" or "sv" or "cs"=>"latin",
+        "ru" or "uk"=>"eslav",
+        "vi"=>"vi", "th"=>"th", "hi"=>"devanagari", "ar"=>"arabic", "he"=>"he",
+        _=>null
+    };
+
+    // Called under Gate. Keep at most one additional script in memory when
+    // switching between fixed sources, reusing it across dynamic crops.
+    private static Recognizer Select(string name)
+    {
+        if (name=="ch") return General.Value;
+        if (name=="ko") return Korean.Value;
+        if (extra?.Name==name) return extra;
+        extra?.Dispose();
+        extra=null;
+        return extra=new Recognizer(name);
+    }
 
     private static InferenceSession Open(string name)
     {
@@ -34,18 +60,22 @@ internal static class AutoOcr
     }
 
     private readonly record struct Reading(string Text, double Confidence, int Angle);
-    private sealed class Recognizer
+    private sealed class Recognizer : IDisposable
     {
+        internal string Name { get; }
         private readonly InferenceSession session;
         private readonly string[] characters;
         private readonly string input;
 
         internal Recognizer(string name)
         {
+            Name=name;
             characters = File.ReadAllLines(Path.Combine(Root,name+".txt"));
             session = Open(name);
             input = session.InputMetadata.Keys.Single();
         }
+
+        public void Dispose() => session.Dispose();
 
         internal Reading Run(DenseTensor<float> pixels,int angle)
         {
@@ -71,15 +101,33 @@ internal static class AutoOcr
                 }
                 previous = best;
             }
-            return new Reading(text.ToString().Trim(),score/Math.Max(1,count),angle);
+            var value=text.ToString().Trim();
+            if (Name=="arabic") value=ArabicOrder(value);
+            return new Reading(value,score/Math.Max(1,count),angle);
         }
     }
 
-    private static DenseTensor<float> Input(Bitmap image, double stretch = 1)
+    // The Arabic CTC model emits visual order. Reverse token order while
+    // preserving Latin words, decimal numbers and combining marks. The
+    // Hebrew recognizer already returns logical Unicode order.
+    internal static string ArabicOrder(string value)
+    {
+        if (!value.Any(c=>c is >= '\u0600' and <= '\u06ff' && char.IsLetter(c))) return value;
+        var units=Regex.Matches(value,@"[A-Za-z]+|\p{Nd}+(?:[.,:/٫٬]\p{Nd}+)*|[\uD800-\uDBFF][\uDC00-\uDFFF]|.\p{M}*");
+        return string.Concat(units.Reverse().Select(m=>m.Value));
+    }
+
+    private static DenseTensor<float> Input(Bitmap image, string? model, double stretch = 1)
     {
         const int height = 48;
         int width = Math.Clamp((int)Math.Ceiling(stretch*height*image.Width/image.Height),8,2304);
         int stride = Math.Max(48,(width+7)/8*8);
+        if (model=="he") stride=Math.Max(48,(width+15)/16*16);
+        if (model=="vi")
+        {
+            width=Math.Min(width,1280);
+            stride=width<=320 ? 320 : width<=640 ? 640 : 1280;
+        }
         using var scaled = new Bitmap(width,height,PixelFormat.Format32bppRgb);
         using (var g=Graphics.FromImage(scaled))
         using (var attributes=new ImageAttributes())
@@ -91,6 +139,7 @@ internal static class AutoOcr
         }
         var tensor = new DenseTensor<float>(new[]{1,3,height,stride});
         var values = tensor.Buffer.Span;
+        if (model=="he") values.Fill(1f); // white padding for the Hebrew line model
         var data = scaled.LockBits(new Rectangle(0,0,width,height),ImageLockMode.ReadOnly,PixelFormat.Format32bppRgb);
         try
         {
@@ -110,10 +159,11 @@ internal static class AutoOcr
         return tensor;
     }
 
-    private static Reading Recognize(Bitmap line, int angle, CancellationToken token)
+    private static Reading Recognize(Bitmap line, int angle, CancellationToken token, Recognizer? fixedReader)
     {
         token.ThrowIfCancellationRequested();
-        var input = Input(line);
+        var input = Input(line,fixedReader?.Name);
+        if (fixedReader!=null && fixedReader.Name!="ch") return fixedReader.Run(input,angle);
         var first = General.Value.Run(input,angle);
         // Small and full-size katakana often collapse to the same shape in
         // compact UI fonts. Re-read at a wider aspect ratio and only accept
@@ -125,7 +175,7 @@ internal static class AutoOcr
         if (ambiguous)
         {
             token.ThrowIfCancellationRequested();
-            var wide = General.Value.Run(Input(line,2.1),angle);
+            var wide = General.Value.Run(Input(line,"ch",2.1),angle);
             bool agrees = wide.Confidence>=.8 && wide.Text.Length==first.Text.Length;
             for (int i=0;agrees && i<wide.Text.Length;i++)
             {
@@ -135,14 +185,15 @@ internal static class AutoOcr
             }
             if (agrees) first = first with {Text=wide.Text};
         }
-        if (first.Confidence >= .94 && first.Text.Length >= 2 && first.Text.All(char.IsAscii)) return first;
+        if (fixedReader!=null || (first.Confidence >= .94 && first.Text.Length >= 2 && first.Text.All(char.IsAscii))) return first;
         token.ThrowIfCancellationRequested();
         var other = Korean.Value.Run(input,angle);
         bool hangul = other.Text.Any(c => c is >= '\uac00' and <= '\ud7a3');
         return hangul && other.Confidence > Math.Max(.67,first.Confidence-.01) ? other : first;
     }
 
-    private static TextBoxHit? ReadLine(Bitmap image, Rectangle rect, Point origin, int orientation, CancellationToken token)
+    private static TextBoxHit? ReadLine(Bitmap image, Rectangle rect, Point origin, int orientation, CancellationToken token,
+        Recognizer? fixedReader)
     {
         bool vertical = rect.Height > rect.Width*1.4;
         int angle = orientation switch { 1=>0, 2=>90, 3=>270, 4=>180, _=>vertical ? 90 : 0 };
@@ -150,11 +201,11 @@ internal static class AutoOcr
         if (angle != 0) crop.RotateFlip(angle switch {
             90=>RotateFlipType.Rotate270FlipNone, 270=>RotateFlipType.Rotate90FlipNone, _=>RotateFlipType.Rotate180FlipNone
         });
-        var best = Recognize(crop,angle,token);
+        var best = Recognize(crop,angle,token,fixedReader);
         if (orientation==0 && (vertical || best.Confidence<.84))
         {
             crop.RotateFlip(RotateFlipType.Rotate180FlipNone);
-            var other = Recognize(crop,angle+180,token);
+            var other = Recognize(crop,angle+180,token,fixedReader);
             if (other.Confidence > best.Confidence+.04 && other.Text.Any(char.IsLetter)) best = other;
             else crop.RotateFlip(RotateFlipType.Rotate180FlipNone);
         }
@@ -167,7 +218,7 @@ internal static class AutoOcr
                 if (trial!=0) rotated.RotateFlip(trial switch {
                     90=>RotateFlipType.Rotate270FlipNone, 270=>RotateFlipType.Rotate90FlipNone, _=>RotateFlipType.Rotate180FlipNone
                 });
-                var other = Recognize(rotated,trial,token);
+                var other = Recognize(rotated,trial,token,fixedReader);
                 if (other.Text.Length>=2 && other.Confidence>Math.Max(.8,best.Confidence-.035) && other.Text.Any(char.IsLetter))
                 {
                     crop.RotateFlip((RotateFlipType)(((best.Angle-trial+360)%360)/90));
@@ -203,24 +254,25 @@ internal static class AutoOcr
     }
 
     internal static IReadOnlyList<TextBoxHit> Read(Bitmap image,Point origin,CancellationToken token,
-        int orientation,bool enhanceSmallText,int smallTextScale)
+        int orientation,bool enhanceSmallText,int smallTextScale,string? model=null)
     {
         Gate.Wait(token);
         try
         {
+            var fixedReader=model==null ? null : Select(model);
             var boxes = AutoDetector.Detect(image,Detector.Value,enhanceSmallText,smallTextScale,token);
             var hits = new List<TextBoxHit>(boxes.Count);
             foreach (var rect in boxes)
             {
                 token.ThrowIfCancellationRequested();
                 if (rect.Width<4 || rect.Height<4) continue;
-                if (ReadLine(image,rect,origin,orientation,token) is { } hit) hits.Add(hit);
+                if (ReadLine(image,rect,origin,orientation,token,fixedReader) is { } hit) hits.Add(hit);
             }
             return hits;
         }
         catch (Exception ex) when (ex is OnnxRuntimeException or IOException or TypeInitializationException or DllNotFoundException)
         {
-            throw new InvalidOperationException("自动识别模型不可用。请完整解压新版便携包，保留 ocr 文件夹，或改选固定原文语言。",ex);
+            throw new InvalidOperationException("本机识别模型不可用。请完整解压新版便携包，保留 ocr 文件夹。",ex);
         }
         finally { Gate.Release(); }
     }

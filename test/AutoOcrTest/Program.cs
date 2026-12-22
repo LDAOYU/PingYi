@@ -8,8 +8,14 @@ using System.Threading.Tasks;
 using PingYi;
 
 // No desktop capture or external service. Use "--generate" to only create
-// frames, "--stress" for additional checks on small and rotated interface text.
+// frames, "--stress" to also cover small, rotated and fixed-language text,
+// or "--manual" for the fixed-language recognizers alone.
 var origin = new Point(-1409,-415);
+if (args.Contains("--manual"))
+{
+    ManualSources.Verify(origin);
+    return;
+}
 var cache = new ScreenCache();
 bool generate = args.Contains("--generate");
 using var first = new Fixture();
@@ -111,6 +117,7 @@ if (generate || args.Contains("--stress"))
         if (generate) continue;
         failures.AddRange(Compare(first,await Read(first,$"Mixed panel at {angle}°"),angle));
     }
+    if (!generate) ManualSources.Verify(origin);
 }
 if (!generate)
 {

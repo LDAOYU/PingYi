@@ -350,6 +350,101 @@ internal static class Checks
         finally { demo.Close(); }
     }
 
+    static int SourceIndex(MainWindow panel,string code)
+    {
+        var name=TranslationLanguage.Match(code)!.Name;
+        return Array.FindIndex(panel.LanguageList.Items.Cast<string>().ToArray(),
+            item=>item==name || item.StartsWith(name+" · ",StringComparison.Ordinal));
+    }
+
+    static async Task TestJapaneseMenu(Settings settings,TcpListener listener)
+    {
+        // Same two labels as the mixed fixture, this time without any kana.
+        var menu=new DrawingVisual();
+        using (var dc=menu.RenderOpen())
+        {
+            void Row(string text,int top,Brush ink,Brush background)
+            {
+                var label=new FormattedText(text,System.Globalization.CultureInfo.GetCultureInfo("ja"),
+                    FlowDirection.LeftToRight,CaptionPainter.FontFor("ja"),30,ink,1);
+                dc.DrawRectangle(background,null,new Rect(0,top,288,72));
+                dc.DrawText(label,new Point(144-label.Width/2,top+36-label.Height/2));
+            }
+            Row("設定",0,Native.Ink("#142B3D"),Brushes.White);
+            Row("保存",72,Brushes.White,Native.Ink("#066C64"));
+        }
+        var image=new RenderTargetBitmap(288,144,96,96,PixelFormats.Pbgra32);
+        image.Render(menu);
+        var area=CenterFixture(image);
+        var demo=new DemoSurface(area) {Fixture=image};
+        demo.Open();
+        try
+        {
+            await Task.Delay(180);
+            Native.DwmFlush();
+            using (var automatic=new Session(area,settings with {Language="auto",Refresh=0}))
+            {
+                automatic.Start();
+                await SettleMixed(automatic);
+                Assert(Get<IReadOnlyList<TextBoxHit>>(automatic,"current").Select(h=>h.Text)
+                    .SequenceEqual(new[]{"設定","保存"}) && !automatic.HasCaptions && automatic.Calls==0 && !listener.Pending(),
+                    "Without kana clues both kanji labels are recognized and left untouched in automatic mode");
+            }
+            using var manual=new Session(area,settings with {Refresh=0});
+            manual.Error+=message=>Assert(false,message);
+            var reply=RespondLocal(listener,request=>
+            {
+                using var doc=JsonDocument.Parse(request);
+                var messages=doc.RootElement.GetProperty("messages");
+                var input=JsonSerializer.Deserialize<string[]>(messages[1].GetProperty("content").GetString()!)!;
+                Assert(messages[0].GetProperty("content").GetString()!.Contains("from Japanese to concise Simplified Chinese") &&
+                    input.SequenceEqual(new[]{"設定","保存"}),"Fixed Japanese sends both isolated kanji in a single batch");
+                var content=JsonSerializer.Serialize(new[]{"设置","存档"});
+                return JsonSerializer.Serialize(new {choices=new[]{new{message=new{content}}}});
+            });
+            manual.Start();
+            await reply;
+            await SettleMixed(manual);
+            Assert(manual.Calls==1 && !listener.Pending() && manual.Search("设置") is [{Hit.Text:"設定"}] &&
+                manual.Search("存档") is [{Hit.Text:"保存"}],"Fixed Japanese overrides the automatic skip on a pure kanji menu");
+        }
+        finally { demo.Close(); }
+    }
+
+    static async Task TestManualSources(MainWindow panel,TcpListener listener)
+    {
+        Assert(panel.LanguageList.Items.Count>=TranslationLanguage.Choices.Length+1 &&
+            panel.LanguageList.Items[0].ToString()!.Contains("自动识别"),
+            "Automatic recognition and all fixed languages share the source picker");
+        panel.Original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        foreach (var source in TranslationLanguage.Choices)
+        {
+            int index=SourceIndex(panel,source.Tag);
+            Assert(index>0,"Manual source listed "+source.Tag);
+            if (index<=0) continue;
+            var target=TranslationLanguage.Match(source.Tag=="zh-Hans" ? "en" : "zh-Hans")!;
+            panel.TargetList.SelectedIndex=Array.IndexOf(TranslationLanguage.Choices,target);
+            panel.LanguageList.SelectedIndex=index;
+            var saved=Settings.Load();
+            Assert(TranslationLanguage.Match(saved.Language)==source && saved.TargetLanguage==target.Tag &&
+                saved.Online && panel.SwapButton.IsEnabled && panel.New.Text==source.NewProject &&
+                panel.Open.Text==source.OpenFile && panel.Save.Text==source.SaveAs && !listener.Pending(),
+                "Manual source saved and previewed without HTTP "+source.Tag);
+
+            var reply=RespondLocal(listener,JsonSerializer.Serialize(new {
+                choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{target.NewProject})}}}
+            }));
+            var result=await Remote.TranslateAsync(saved,new[]{source.NewProject},default);
+            using var request=JsonDocument.Parse((await reply).Split('\n')[1]);
+            var messages=request.RootElement.GetProperty("messages");
+            var prompt=messages[0].GetProperty("content").GetString()!;
+            var input=JsonSerializer.Deserialize<string[]>(messages[1].GetProperty("content").GetString()!);
+            Assert(prompt.Contains($"from {source.EnglishName} to concise {target.EnglishName} ({target.Tag})") &&
+                input is [var text] && text==source.NewProject && result.Single()==target.NewProject,
+                "Fixed source and original Unicode text sent to the selected model "+source.Tag);
+        }
+    }
+
     static async Task TestLanguages(MainWindow main)
     {
         using var listener=new TcpListener(IPAddress.Loopback,0);
@@ -428,15 +523,27 @@ internal static class Checks
                 await TestChineseScreen(swapped,listener);
                 Press(panel.SwapButton);
             }
-            var missing=TranslationLanguage.Choices.FirstOrDefault(t=>!ScreenReader.Languages().Any(l=>TranslationLanguage.Match(l.Tag)==t));
-            if (missing!=null)
-            {
-                panel.TargetList.SelectedIndex=Target(missing.Tag);
-                Press(panel.SwapButton);
-                Assert(panel.Notice.Text.Contains("文字识别") && Settings.Load().TargetLanguage==missing.Tag &&
-                    Settings.Load().EnglishSource,"Unavailable OCR swap is explained and preserves selections");
-            }
+            await TestManualSources(panel,listener);
+            panel.LanguageList.SelectedIndex=SourceIndex(panel,"fr");
+            panel.TargetList.SelectedIndex=Target("ja");
+            Press(panel.SwapButton);
+            var pair=Settings.Load();
+            Assert(TranslationLanguage.Match(pair.Language)?.Tag=="ja" && pair.TargetLanguage=="fr" &&
+                panel.New.Text=="新規作成" && panel.Open.Text=="ファイルを開く" && !listener.Pending(),
+                "Swap fixed French and Japanese, preserve pure kanji in the original preview");
             panel.TargetList.SelectedIndex=Target("zh-Hans");
+            panel.Close();
+            panel=new MainWindow();
+            panel.Show();
+            Press(panel.Original);
+            await Task.Delay(150);
+            Assert(panel.LanguageList.SelectedIndex==SourceIndex(panel,"ja") &&
+                panel.TargetList.SelectedIndex==Target("zh-Hans") && panel.New.Text=="新規作成" &&
+                Get<Settings>(panel,"config").Language==pair.Language &&
+                panel.OnlineName.Text==model.Model && panel.EngineList.SelectedIndex==1 && !listener.Pending(),
+                "Reopening restores fixed Japanese, Chinese target and model without HTTP");
+            Snap("source-panel",panel);
+            await TestJapaneseMenu(Settings.Load(),listener);
             panel.LanguageList.SelectedIndex=0;
             Press(panel.Original);
             await Task.Delay(150);

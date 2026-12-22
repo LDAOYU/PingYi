@@ -16,3 +16,4 @@
 /build/*
 !/build/*.ps1
 /ocr/dist/
+/ocr/__pycache__/

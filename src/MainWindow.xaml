@@ -82,7 +82,7 @@
     <Grid Margin="0,20,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="46"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <StackPanel>
-      <TextBlock Text="原文语言 · 本机识别" Style="{StaticResource Label}"/>
+      <TextBlock Text="原文语言 · 自动或手选" Style="{StaticResource Label}"/>
       <ComboBox x:Name="LanguageList" AutomationProperties.Name="原文语言"/>
      </StackPanel>
      <Button x:Name="SwapButton" Grid.Column="1" Width="38" Height="38" VerticalAlignment="Bottom" Margin="0,0,0,2" Padding="0"

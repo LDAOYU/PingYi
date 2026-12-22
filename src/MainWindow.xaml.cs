@@ -44,12 +44,26 @@ public partial class MainWindow : Window
         var installed = ScreenReader.Languages();
         tags.Add(MixedText.Auto);
         LanguageList.Items.Add("自动识别 · 中英日韩");
-        foreach (var (tag,name) in installed)
+        // Present the same choices on every machine. Retain installed
+        // regional variants, extra Windows languages and existing cache tags.
+        foreach (var language in TranslationLanguage.Choices)
+        {
+            var variants=installed.Where(l=>TranslationLanguage.Match(l.Tag)==language).ToArray();
+            if (variants.Length==0)
+            {
+                tags.Add(language.SourceTag);
+                LanguageList.Items.Add(language.Name);
+            }
+            foreach (var (tag,_) in variants)
+            {
+                tags.Add(tag);
+                LanguageList.Items.Add(variants.Length>1 ? $"{language.Name} · {tag}" : language.Name);
+            }
+        }
+        foreach (var (tag,name) in installed.Where(l=>TranslationLanguage.Match(l.Tag)==null))
         {
             tags.Add(tag);
-            var language = TranslationLanguage.Match(tag);
-            bool variants = language != null && installed.Count(l => TranslationLanguage.Match(l.Tag) == language) > 1;
-            LanguageList.Items.Add(variants ? $"{language!.Name} · {tag}" : language?.Name ?? name);
+            LanguageList.Items.Add(name);
         }
         foreach (var target in TranslationLanguage.Choices) TargetList.Items.Add(target.Name);
         TargetList.SelectedIndex = Array.FindIndex(TranslationLanguage.Choices,t => t.Tag == config.TargetLanguage);
@@ -392,11 +406,7 @@ public partial class MainWindow : Window
         if (source == null) { Tell("当前原文语言还不能作为译文语言。"); return; }
         var target = TranslationLanguage.Choices[TargetList.SelectedIndex];
         int index = tags.FindIndex(tag => TranslationLanguage.Match(tag) == target);
-        if (index < 0)
-        {
-            Tell($"互换前请在 Windows 语言选项中安装{target.Name}的文字识别功能，再重启屏译。");
-            return;
-        }
+        if (index < 0) return;
         updatingPair = true;
         try
         {
@@ -442,8 +452,10 @@ public partial class MainWindow : Window
             if (!config.PersistCache) Privacy.Text += "本地翻译缓存已关闭。";
             return;
         }
+        string fixedSource = TranslationLanguage.Match(config.Language) is { } language
+            ? $"按{language.Name}识别，" : "";
         Privacy.Text = (online
-            ? "仅向所选接口发送待译文字，可能计费。"
+            ? fixedSource + "仅发送待译文字，可能计费。"
             : "离线英译中，截图和文字均在本机处理。") +
             (config.PersistCache ? "译文加密保存在本机，可在译文设置中清空。" : "本地翻译缓存已关闭。");
     }
@@ -470,7 +482,9 @@ public partial class MainWindow : Window
             button.Tag = original;
             bool translate = showTranslation && (config.Language!=MixedText.Auto || config.Online || from.Tag=="en");
             label.Text = translate ? translated : original;
-            label.FontFamily = CaptionPainter.FontFor(translate ? target.Tag : from.Tag).FontFamily;
+            var tag=translate ? target.Tag : from.Tag;
+            label.FontFamily = CaptionPainter.FontFor(tag).FontFamily;
+            label.FlowDirection = tag is "ar" or "he" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         }
         Example(NewButton,New,source,source.NewProject,target.NewProject);
         Example(OpenButton,Open,ja,ja.OpenFile,target.OpenFile);

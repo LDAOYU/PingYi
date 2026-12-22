@@ -1,7 +1,10 @@
 <Project>
   <ItemGroup>
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" />
     <OcrFile Include="det.onnx;ch.onnx;ch.txt;ko.onnx;ko.txt;NOTICE.txt;LICENSE-Apache-2.0.txt" />
+    <OcrFile Include="latin.onnx;latin.txt;eslav.onnx;eslav.txt;th.onnx;th.txt" />
+    <OcrFile Include="devanagari.onnx;devanagari.txt;arabic.onnx;arabic.txt;vi.onnx;vi.txt" />
+    <OcrFile Include="he.onnx;he.txt;LICENSE-Rivok.txt;NOTICE-Rivok.txt" />
     <Content Include="@(OcrFile->'$(MSBuildThisFileDirectory)..\ocr\dist\%(Identity)')"
              Link="ocr\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"

@@ -28,6 +28,9 @@ internal sealed record TextBoxHit(Rectangle Bounds, string Text, Color Backgroun
 
 internal static class ScreenReader
 {
+    private static readonly Lazy<HashSet<string>> Installed = new(() =>
+        Languages().Select(l=>l.Tag).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
     public static IReadOnlyList<(string Tag, string Name)> Languages() =>
         OcrEngine.AvailableRecognizerLanguages
             .Select(l => (Tag: l.LanguageTag, Name: l.DisplayName))
@@ -78,6 +81,8 @@ internal static class ScreenReader
     {
         if (languageTag == "auto")
             return AutoOcr.Read(source,origin,token,orientation,enhanceSmallText,smallTextScale);
+        if (!Installed.Value.Contains(languageTag) && AutoOcr.ModelFor(languageTag) is { } model)
+            return AutoOcr.Read(source,origin,token,orientation,enhanceSmallText,smallTextScale,model);
         var first = await OrientedOcr.ReadAsync(source, origin, languageTag, token, orientation).ConfigureAwait(false);
         if (!enhanceSmallText) return first;
         return await OrientedOcr.RefineAsync(source, origin, languageTag, token, orientation,first,smallTextScale).ConfigureAwait(false);

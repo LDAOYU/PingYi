@@ -13,6 +13,15 @@ namespace PingYi;
 internal sealed record TranslationLanguage(string Tag, string Name, string EnglishName,
     string NewProject, string OpenFile, string SaveAs)
 {
+    // Match the existing automatic and Windows source partitions where
+    // possible, including machines without those Windows language packs.
+    internal string SourceTag => Tag switch
+    {
+        "en"=>"en-US", "ja"=>"ja-JP", "ko"=>"ko-KR",
+        "zh-Hans"=>"zh-Hans-CN", "zh-Hant"=>"zh-Hant-TW",
+        _=>Tag
+    };
+
     internal static readonly TranslationLanguage[] Choices =
     {
         new("zh-Hans", "简体中文", "Simplified Chinese", "新建项目", "打开文件", "另存为"),

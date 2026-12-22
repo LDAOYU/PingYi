@@ -2,16 +2,17 @@
 
 本目录保存主程序所用组件的许可证和随附声明。各组件分别适用其原有许可。
 离线翻译引擎及模型的来源和许可请见 offline/NOTICE.txt 与 offline/licenses/。
-自动识别所用 PP-OCRv5 模型的来源和许可请见 ocr/NOTICE.txt 与 ocr/LICENSE-Apache-2.0.txt。
+本地识别模型的来源和许可见 ocr/NOTICE.txt、ocr/LICENSE-Apache-2.0.txt、
+ocr/LICENSE-Rivok.txt 和 ocr/NOTICE-Rivok.txt。
 
-自动识别运行时
+本地文字识别运行时
 
-Microsoft.ML.OnnxRuntime 1.22.1 与 Microsoft.ML.OnnxRuntime.Managed 1.22.1
-https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.22.1
-https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Managed/1.22.1
+Microsoft.ML.OnnxRuntime 1.30.0 与 Microsoft.ML.OnnxRuntime.Managed 1.30.0
+https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.30.0
+https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Managed/1.30.0
 两个包的 MIT 许可和第三方声明逐字节相同，共用以下原文件。
-Microsoft.ML.OnnxRuntime-1.22.1-LICENSE.txt
-Microsoft.ML.OnnxRuntime-1.22.1-ThirdPartyNotices.txt
+Microsoft.ML.OnnxRuntime-1.30.0-LICENSE.txt
+Microsoft.ML.OnnxRuntime-1.30.0-ThirdPartyNotices.txt
 
 System.Numerics.Tensors 9.0.0
 https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0
