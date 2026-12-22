@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\src\ScreenCache.cs" />
     <Compile Include="..\..\src\ScreenReader.cs;..\..\src\Oriented*.cs" />
     <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv"/>
   </ItemGroup>

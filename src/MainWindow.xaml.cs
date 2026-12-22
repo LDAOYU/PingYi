@@ -276,6 +276,7 @@ public partial class MainWindow : Window
             (config.PointerAutoMove ? $"停稳 {config.PointerDwellMs/1000d:0.0} 秒" : "手动移框");
         PointerSummary.ToolTip = $"防抖半径 {config.PointerRadius} 像素，翻译后可在框内自由移动";
         KeepHint.Visibility = config.KeepTranslations ? Visibility.Visible : Visibility.Collapsed;
+        RefreshTitle.Text = config.DynamicRefresh ? "框选与全屏刷新 · 动态识别" : "框选与全屏刷新";
         DisplayButton.Foreground = Native.Ink(config.KeepTranslations ? "#007D70" : "#425661");
     }
 
@@ -309,13 +310,15 @@ public partial class MainWindow : Window
             var form = new DisplayWindow(config,keys.Label(HotAction.Clear)) { Owner=this, Topmost=active!=null };
             if (active != null) form.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             keys.Bind(form,(HotAction.Orientation,form.OrientationList),(HotAction.TinyText,form.TinyText),
-                (HotAction.SmallScale,form.SmallScaleList),(HotAction.Keep,form.Keep),
+                (HotAction.SmallScale,form.SmallScaleList),(HotAction.DynamicRefresh,form.DynamicRefresh),
+                (HotAction.Keep,form.Keep),
                 (HotAction.Defaults,form.Defaults),(HotAction.Save,form.Apply));
             if (form.ShowDialog() == true && form.Result != null)
             {
                 config = form.Result;
                 active?.SetKeep(config.KeepTranslations);
                 active?.SetFontPercent(config.FontPercent);
+                active?.SetDynamicRefresh(config.DynamicRefresh);
                 active?.SetRecognition(config.Orientation,config.EnhanceSmallText,config.SmallTextScale);
                 UpdateConfigLabels();
             }

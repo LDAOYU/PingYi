@@ -27,7 +27,7 @@ internal sealed class Session : IDisposable
     private readonly List<TranslationWindow> windows = new();
     private RetainedCaptions retained = new();
     private IReadOnlyList<Caption> latest = Array.Empty<Caption>();
-    private bool cleared, editingDisplay, deferredUpdate;
+    private bool cleared, editingDisplay, deferredUpdate, waitingForRetry;
     private readonly Dictionary<string, string> cache = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource stop = new();
     private readonly Offline engine = new();
@@ -50,7 +50,7 @@ internal sealed class Session : IDisposable
         timer.Tick += (_, _) =>
         {
             if (tracker != null) Track();
-            else if (!reading) Refresh();
+            else if (!reading && !waitingForRetry) Read();
         };
     }
 
@@ -273,7 +273,7 @@ internal sealed class Session : IDisposable
         if (editing) { timer.Stop(); return; }
         if (Paused) return;
         if (tracker is { IsReady: false }) tracker.Reset();
-        if (tracker != null || config.Delay > 0) timer.Start();
+        if (tracker != null || (config.Delay > 0 && !waitingForRetry)) timer.Start();
         if (deferredUpdate) { deferredUpdate = false; Update(); }
         if (pending && !reading) { Native.DwmFlush(); pending = false; Read(); }
     }
@@ -285,6 +285,9 @@ internal sealed class Session : IDisposable
         foreach (var w in windows) w.SetFontPercent(percent);
         retained.SetFontPercent(percent);
     }
+
+    // Apply at the next fixed-area capture. Do not cancel a paid request in flight.
+    internal void SetDynamicRefresh(bool enabled) => config.DynamicRefresh = enabled;
 
     public void SetRecognition(int orientation, bool enhanceSmallText, int smallTextScale = 0)
     {
@@ -360,7 +363,8 @@ internal sealed class Session : IDisposable
     private void Report()
     {
         if (disposed) return;
-        var msg = cleared ? "已清空并暂停" : Paused ? "已暂停" : aiming ? "松开翻译" : unchanged ? "保留上次译文" :
+        var msg = cleared ? "已清空并暂停" : Paused ? "已暂停" : waitingForRetry ? "请刷新重试" :
+            aiming ? "松开翻译" : unchanged ? "保留上次译文" :
             config.KeepTranslations && latest.Count+retained.Count > 0 && !translating ? $"留驻 {latest.Count+retained.Count} 处" :
             shown != null && draft == null ? $"已译 {translatedCount} 处" :
             tracker is { IsReady: false } ? "等待停稳" :
@@ -372,6 +376,14 @@ internal sealed class Session : IDisposable
     public void Refresh()
     {
         if (disposed || aiming) return;
+        if (waitingForRetry)
+        {
+            // An unchanged OCR result still has untranslated items after an
+            // API error. Reuse all successes and retry only on explicit refresh.
+            waitingForRetry = false;
+            current = null;
+            if (!Paused && config.Delay > 0) timer.Start();
+        }
         if (Paused)
         {
             bool refreshOnResume = tracker == null && (config.Delay > 0 || current == null);
@@ -409,7 +421,7 @@ internal sealed class Session : IDisposable
             var dispatcher = Dispatcher.CurrentDispatcher;
             var hits = await capture.ReadAsync(area, config.Language, token,
                 hiddenForCapture ? () => dispatcher.BeginInvoke(Restore) : null, config.Orientation,
-                config.EnhanceSmallText, config.SmallTextScale);
+                config.EnhanceSmallText, config.SmallTextScale, tracker == null && config.DynamicRefresh);
             if (disposed || target != revision) return;
             if (!ReferenceEquals(current, hits))
             {
@@ -515,7 +527,7 @@ internal sealed class Session : IDisposable
 
     private async void Translate()
     {
-        if (disposed || Paused || translating) return;
+        if (disposed || Paused || translating || waitingForRetry) return;
         var work = new List<string>();
         int chars = 0;
         foreach (var key in items.Select(i => i.Key).Distinct())
@@ -565,11 +577,20 @@ internal sealed class Session : IDisposable
     {
         var reason = e is InvalidOperationException or System.ComponentModel.Win32Exception
             ? e.Message : "识别或翻译未能完成。请重新框选，或检查语言包和翻译设置。";
-        if (shown == null && (!config.KeepTranslations || latest.Count+retained.Count == 0)) { Error?.Invoke(reason); return; }
-        if (tracker == null)
+        if (tracker == null && latest.Count+retained.Count > 0)
         {
+            // A failed new line must not dismiss still-valid captions, even
+            // with retention turned off. Do not repeat a paid request on tick.
             timer.Stop();
+            pending = false;
+            waitingForRetry = true;
+            Report();
             Warning?.Invoke(reason);
+            return;
+        }
+        if (tracker == null || (shown == null && (!config.KeepTranslations || latest.Count+retained.Count == 0)))
+        {
+            Error?.Invoke(reason);
             return;
         }
         // Avoid an automatic paid retry after a provider error. The last successful

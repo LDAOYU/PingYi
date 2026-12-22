@@ -9,6 +9,7 @@
     <ApplicationManifest>..\..\src\app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\src\ScreenCache.cs" />
     <Compile Include="..\..\src\Oriented*.cs" />
     <Compile Include="..\..\src\CaptionPainter.cs"/>
     <Compile Include="..\..\src\HotAction.cs"/>

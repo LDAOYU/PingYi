@@ -824,6 +824,175 @@ internal static class Program
         VisibleBatches();
     }
 
+    private static TextBoxHit Row(Rectangle area, int n, string text) =>
+        new(new Rectangle(area.X + 14, area.Y + 12 + 32*n, 340, 20), text);
+
+    private static Session StartFrames(Rectangle area, TextBoxHit[] frame, bool delayReply = false)
+    {
+        Reset();
+        var s = new Session(area, new Settings(200));
+        s.Error += Errors.Add;
+        s.Warning += Warnings.Add;
+        Screen.Frame = frame;
+        Remote.DelayNext = delayReply;
+        s.Start();
+        Check(Screen.DynamicReads.Single(), "dynamic OCR should default on for a selection or a full monitor");
+        return s;
+    }
+
+    private static void CaptionsAt(params (TextBoxHit Hit, string Translation)[] expected)
+    {
+        TranslationWindow.FinishFrame();
+        var actual = TranslationWindow.VisibleLabels.ToList();
+        foreach (var (hit, text) in expected)
+            Check(actual.Remove(new Caption(hit, text)), $"missing or misplaced {text} at {hit.Bounds}");
+        Check(actual.Count == 0, "a moved or disappeared label left a stale copy");
+    }
+
+    private static void RequestedOnce(Session s, params string[] unique)
+    {
+        var sent = Remote.Requests.SelectMany(batch => batch).ToArray();
+        Check(sent.Length == unique.Length && sent.ToHashSet().SetEquals(unique),
+            "a request repeated a source, included a glossary term or missed a new source: " + string.Join(" | ", sent));
+        Check(s.Calls == Remote.Requests.Count && Errors.Count == 0 && Warnings.Count == 0,
+            "incorrect API counter or unexpected failure during dynamic refresh");
+    }
+
+    private static void PartialFrameChanges(Rectangle area)
+    {
+        var term = Row(area, 0, "Open File");
+        var first = Row(area, 1, Next);
+        var duplicate = Row(area, 2, " " + Next + " ");
+        var stable = Row(area, 3, Third);
+        var frame = new[] { term, first, duplicate, stable };
+        using var s = StartFrames(area, frame);
+        Counts(1, 1);
+        RequestedOnce(s, Next, Third);
+        CaptionsAt((term, "打开文件"), (first, "译文1.1"), (duplicate, "译文1.1"), (stable, "译文1.2"));
+        Tick(750);                            // Exact same OCR list.
+        Screen.Frame = frame.ToArray();       // Identical results with a new identity.
+        s.Refresh();
+        Counts(3, 1);
+
+        var replacement = Row(area, 1, Fourth);
+        var repeated = Row(area, 5, Fourth);
+        var moved = Row(area, 6, Next);
+        Screen.Frame = new[] { term, replacement, stable, repeated, moved };
+        Tick(750);
+        Counts(4, 2);
+        Check(Remote.Requests[1].SequenceEqual(new[] { Fourth }), "unchanged or moved text was sent again");
+        CaptionsAt((term, "打开文件"), (replacement, "译文2"), (stable, "译文1.2"),
+                   (repeated, "译文2"), (moved, "译文1.1"));
+        Screen.Frame = Array.Empty<TextBoxHit>();
+        Tick(750);
+        CaptionsAt();
+        Check(!s.HasCaptions, "empty frame still searchable without retention");
+        Screen.Frame = new[] { first, stable, repeated };
+        s.Refresh();
+        Counts(6, 2);
+        RequestedOnce(s, Next, Third, Fourth);
+        CaptionsAt((first, "译文1.1"), (stable, "译文1.2"), (repeated, "译文2"));
+        Check(Screen.DynamicReads.All(enabled => enabled) && Screen.Reads.All(r => r == area),
+            "refresh did not preserve dynamic mode and target");
+    }
+
+    private static void DynamicModeSwitch()
+    {
+        using (var pointer = Start())
+        {
+            Tick(200);
+            pointer.Refresh();
+            Counts(2, 1);
+            Check(Screen.DynamicReads.All(enabled => !enabled), "pointer mode requested incremental OCR");
+        }
+        var row = Row(Initial, 0, Next);
+        using var s = StartFrames(Initial, new[] { row });
+        foreach (bool enabled in new[] { false, true })
+        {
+            s.EditDisplay(true);
+            int before = Screen.Reads.Count;
+            s.SetDynamicRefresh(enabled);
+            Tick(750);
+            Check(Screen.Reads.Count == before, "OCR captured the settings dialog");
+            s.EditDisplay(false);
+            Check(Screen.Reads.Count == before, "changing dynamic mode forced an extra capture");
+            Tick(750);
+            Check(Screen.Reads.Count == before + 1 && Screen.DynamicReads.Last() == enabled,
+                "live refresh option did not reach the next read");
+            CaptionsAt((row, "译文1"));
+            RequestedOnce(s, Next);
+        }
+    }
+
+    private static void FailureKeepsStaticCaptions()
+    {
+        var stable = Row(Initial, 0, Next);
+        var changed = Row(Initial, 1, Third);
+        using var s = StartFrames(Initial, new[] { stable });
+        Screen.Frame = new[] { stable, changed };
+        Remote.FailNext = true;
+        Tick(750);
+        CaptionsAt((stable, "译文1"));
+        Check(Warnings.Count==1 && Errors.Count==0,"failed update discarded the static selection");
+        s.EditDisplay(true);
+        s.EditDisplay(false);
+        Tick(5000);
+        Counts(2,2);
+        s.Refresh();
+        Counts(3,3);
+        Check(Remote.Requests[2].SequenceEqual(new[] { Third }),"manual retry repeated a successful translation");
+        CaptionsAt((stable, "译文1"), (changed, "译文3"));
+        Tick(750);
+        Counts(4,3);
+    }
+
+    private static void NewFrameDuringRequest()
+    {
+        var term = Row(Initial, 0, "Open File");
+        var first = Row(Initial, 1, Next);
+        var gone = Row(Initial, 2, Third);
+        using var s = StartFrames(Initial, new[] { term, first, gone }, delayReply: true);
+        Tick(750);
+        s.Refresh();
+        CaptionsAt((term, "打开文件"));
+        var moved = Row(Initial, 4, Next);
+        var replacement = Row(Initial, 1, Fourth);
+        var repeated = Row(Initial, 5, Fourth);
+        Screen.Frame = new[] { term, replacement, moved, repeated };
+        Tick(750);
+        s.SetDynamicRefresh(false);
+        s.Refresh();
+        Counts(5, 1);
+        Check(!Screen.DynamicReads.Last(), "manual refresh did not honor disabled dynamic OCR");
+        RequestedOnce(s, Next, Third);
+        Check(!Remote.PendingToken.IsCancellationRequested, "a refresh cancelled a reusable pending batch");
+        int paints = View.Paints.Count;
+        Remote.DelayNext = true;
+        Remote.Complete!();
+        Counts(5, 2);
+        RequestedOnce(s, Next, Third, Fourth);
+        CaptionsAt((term, "打开文件"), (moved, "译文1.1"));
+        Check(View.Paints.Skip(paints).SelectMany(p=>p).All(c=>c.Hit != first && c.Hit != gone),
+            "a slow reply flashed an obsolete label");
+
+        // The first reply included a now-hidden string. It can reappear at
+        // another position without a billable request or stale coordinates.
+        var back = Row(Initial, 6, Third);
+        var changed = Row(Initial, 4, Fifth);
+        Screen.Frame = new[] { changed, repeated, back };
+        Tick(750);
+        s.SetDynamicRefresh(true);
+        s.Refresh();
+        Counts(7, 2);
+        Check(Screen.DynamicReads.Last() && !Remote.PendingToken.IsCancellationRequested,
+            "enabling dynamic OCR cancelled a reusable request");
+        CaptionsAt((back, "译文1.2"));
+        Remote.Complete!();
+        Counts(7, 3);
+        RequestedOnce(s, Next, Third, Fourth, Fifth);
+        CaptionsAt((changed, "译文3"), (repeated, "译文2"), (back, "译文1.2"));
+    }
+
     public static int Main()
     {
         DwellAndDrift(200);
@@ -856,6 +1025,11 @@ internal static class Program
         RefreshBeforeClearedCaptureFinishes();
         EmptyFixedFrame(Initial);
         EmptyFixedFrame(new Rectangle(0, 0, 2560, 1440));
+        PartialFrameChanges(Initial);
+        PartialFrameChanges(new Rectangle(-1080, -100, 1080, 1920));
+        DynamicModeSwitch();
+        FailureKeepsStaticCaptions();
+        NewFrameDuringRequest();
         Console.WriteLine($"Pointer session: {assertions} assertions passed (virtual time, no desktop or network).");
         return 0;
     }

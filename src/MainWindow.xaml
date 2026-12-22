@@ -94,7 +94,7 @@
       </ComboBox>
      </StackPanel>
      <StackPanel Grid.Row="2">
-      <TextBlock Text="框选与全屏刷新" Style="{StaticResource Label}"/>
+      <TextBlock x:Name="RefreshTitle" Text="框选与全屏刷新" Style="{StaticResource Label}"/>
       <ComboBox x:Name="IntervalList">
        <ComboBoxItem>仅翻译一次</ComboBoxItem><ComboBoxItem>自动 · 每 1.5 秒</ComboBoxItem>
        <ComboBoxItem>自动 · 每 0.75 秒</ComboBoxItem><ComboBoxItem>自动 · 每 3 秒</ComboBoxItem>

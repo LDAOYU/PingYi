@@ -29,6 +29,7 @@ internal sealed record Settings
     // Source text on screen: auto, upright, clockwise, counterclockwise, upside down.
     public int Orientation { get; set; }
     public bool EnhanceSmallText { get; set; } = true;
+    public bool DynamicRefresh { get; set; } = true;
     public int SmallTextScale { get; set; } // 0 = automatic, 2..8 = requested OCR magnification.
     public Dictionary<HotAction,string> Shortcuts { get; set; } = new();
     [JsonIgnore] public bool Online { get; set; }

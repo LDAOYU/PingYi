@@ -26,60 +26,6 @@ internal sealed record TextBoxHit(Rectangle Bounds, string Text, Color Backgroun
     public bool Vertical => Rotation is 90 or 270;
 }
 
-// One instance per sequential capture session. Retain the OCR result and a
-// lightweight fingerprint only; the source image is disposed after each pass.
-internal sealed class ScreenCache
-{
-    private (Rectangle Region, string Language, ulong Signature, int Orientation, bool Enhanced, int Zoom) lastFrame;
-    private IReadOnlyList<TextBoxHit>? lastHits;
-
-    public Task<IReadOnlyList<TextBoxHit>> ReadAsync(
-        Rectangle region, string languageTag, CancellationToken token, Action? captured = null, int orientation = 0,
-        bool enhanceSmallText = true, int smallTextScale = 0) =>
-        Task.Run(async () =>
-        {
-            using var source = ScreenReader.Capture(region);
-            captured?.Invoke();
-            return await ReadBitmapAsync(source, region.Location, languageTag, token, orientation,
-                enhanceSmallText, smallTextScale).ConfigureAwait(false);
-        }, token);
-
-    internal async Task<IReadOnlyList<TextBoxHit>> ReadBitmapAsync(
-        Bitmap source, Point origin, string languageTag, CancellationToken token, int orientation = 0,
-        bool enhanceSmallText = true, int smallTextScale = 0)
-    {
-        token.ThrowIfCancellationRequested();
-        var frame = (new Rectangle(origin, source.Size), languageTag, Fingerprint(source), orientation,
-            enhanceSmallText, enhanceSmallText ? smallTextScale : 0);
-        token.ThrowIfCancellationRequested();
-        if (lastHits != null && lastFrame == frame) return lastHits;
-        var hits = await ScreenReader.ReadBitmapAsync(source, origin, languageTag, token, orientation,
-            enhanceSmallText, smallTextScale).ConfigureAwait(false);
-        lastFrame = frame;
-        return lastHits = hits;
-    }
-
-    private static ulong Fingerprint(Bitmap source)
-    {
-        // Sample every other row and alternate columns between samples. Ignore
-        // the unused high byte of the GDI surface so it cannot trigger refreshes.
-        var row = new int[source.Width];
-        ulong hash = 14695981039346656037;
-        var data = source.LockBits(new Rectangle(Point.Empty, source.Size), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
-        try
-        {
-            for (int y = 0; y < data.Height; y += 2)
-            {
-                Marshal.Copy(IntPtr.Add(data.Scan0, data.Stride * y), row, 0, row.Length);
-                for (int x = (y >> 1) & 1; x < row.Length; x += 2)
-                    hash = unchecked((hash ^ (uint)(row[x] & 0xFFFFFF)) * 1099511628211UL);
-            }
-        }
-        finally { source.UnlockBits(data); }
-        return hash;
-    }
-}
-
 internal static class ScreenReader
 {
     public static IReadOnlyList<(string Tag, string Name)> Languages() =>

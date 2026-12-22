@@ -21,7 +21,7 @@ public partial class HotkeyWindow : Window
             HotAction.CancelPick => "框选时",
             <= HotAction.Background => "主面板",
             <= HotAction.TestApi => "接口设置",
-            HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale => "译文设置",
+            HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale or HotAction.DynamicRefresh => "译文设置",
             HotAction.FindNext or HotAction.FindPrevious or HotAction.FindClose => "屏上查找",
             HotAction.Defaults or HotAction.Save => "设置页",
             _ => "鼠标圈设置"

@@ -22,6 +22,7 @@ internal sealed class DemoSurface : DesktopWindow
 {
     public DemoSurface(Area area) : base(area) {}
     public bool Changed;
+    public string? Heading;
     public BitmapSource? Fixture;
     protected override void Paint(DrawingContext dc,double dpi)
     {
@@ -31,7 +32,7 @@ internal sealed class DemoSurface : DesktopWindow
             return;
         }
         dc.DrawRectangle(Native.Ink("#F1F6FC"),null,new Rect(0,0,Region.Width,Region.Height));
-        dc.DrawText(Native.Label(Changed ? "Game Settings" : "Preferences", 26, Native.Ink("#13243D")), new Point(30,23));
+        dc.DrawText(Native.Label(Heading ?? (Changed ? "Game Settings" : "Preferences"), 26, Native.Ink("#13243D")), new Point(30,23));
         dc.DrawText(Native.Label("Your project has been saved successfully.", 18,Native.Ink("#13243D")), new Point(30,75));
         dc.DrawRoundedRectangle(Native.Ink("#0B626F"),null,new Rect(30,135,208,50),9,9);
         dc.DrawText(Native.Label("Open File", 20, Brushes.White), new Point(82,146));
@@ -82,24 +83,25 @@ internal static class Checks
         using var fs=File.Create(Path.Combine("build","search-hit.png"));
         encoder.Save(fs);
     }
+    static async Task<string> RespondLocal(TcpListener listener,string payload)
+    {
+        using var tcp=await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        using var stream=tcp.GetStream();
+        using var reader=new StreamReader(stream,Encoding.UTF8);
+        var line=await reader.ReadLineAsync();
+        int len=0;
+        while(await reader.ReadLineAsync() is {Length:>0} h)
+            if(h.StartsWith("Content-Length: "))len=int.Parse(h.Split(' ')[1]);
+        var body=new char[len];
+        if(len>0)await reader.ReadBlockAsync(body.AsMemory());
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n"+payload));
+        return line+"\n"+new string(body);
+    }
     static async Task TestModels(ApiWindow api)
     {
         using var listener=new TcpListener(IPAddress.Loopback,0);
         listener.Start();
-        async Task<string> Respond(string payload)
-        {
-            using var tcp=await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(4));
-            using var stream=tcp.GetStream();
-            using var reader=new StreamReader(stream,Encoding.UTF8);
-            var line=await reader.ReadLineAsync();
-            int len=0;
-            while(await reader.ReadLineAsync() is {Length:>0} h)
-                if(h.StartsWith("Content-Length: "))len=int.Parse(h.Split(' ')[1]);
-            var body=new char[len];
-            if(len>0)await reader.ReadBlockAsync(body.AsMemory());
-            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n"+payload));
-            return line+"\n"+new string(body);
-        }
+        Task<string> Respond(string payload) => RespondLocal(listener,payload);
         api.Provider.SelectedIndex=1;
         api.BaseUrl.Text="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1/chat/completions";
         api.Secret.Password="test-key-only";
@@ -123,6 +125,68 @@ internal static class Checks
         Assert(api.Model.Text=="typed-model","Manual entry");
         api.BaseUrl.Text="http://127.0.0.1:1";
         Assert(api.Model.Items.Count==0 && api.Secret.Password.Length==0,"Invalidate list and key on URL change");
+    }
+
+    static async Task TestDynamicApi(Area area,DemoSurface demo)
+    {
+        using var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        using var session=new Session(area,new Settings {
+            Refresh=0, Online=true, Custom=true, Model="test", Language="en-US",
+            Endpoint="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1"
+        });
+        session.Error+=_=>Assert(false,"Dynamic session error");
+        var capture=Get<ScreenCache>(session,"capture");
+        async Task<string[]> Answer(string translated)
+        {
+            var raw=await RespondLocal(listener,JsonSerializer.Serialize(new {
+                choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{translated})}}}
+            }));
+            using var doc=JsonDocument.Parse(raw.Split('\n')[1]);
+            var data=doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString();
+            return JsonSerializer.Deserialize<string[]>(data!)!;
+        }
+        async Task Settle()
+        {
+            for (int i=0;i<160 && (Get<bool>(session,"reading") || Get<bool>(session,"translating"));i++)
+                await Task.Delay(30);
+            Assert(!Get<bool>(session,"reading") && !Get<bool>(session,"translating"),"Dynamic session idle");
+        }
+        async Task RefreshHeading(string title)
+        {
+            demo.Heading=title;
+            demo.InvalidateVisual();
+            await Task.Delay(130);
+            Native.DwmFlush();
+            session.Refresh();
+        }
+        var first=Answer("项目保存成功");
+        session.Start();
+        var initial=await first;
+        await Settle();
+        Assert(initial.Length==1 && initial[0].Contains("project") && session.Calls==1,"Dynamic initial API request excludes glossary");
+        var original=session.Search("项目保存成功").Single().Hit;
+        session.Refresh();
+        await Settle();
+        Assert(capture.LastRegions.Count==0 && session.Calls==1,"Dynamic static frame skips OCR and API");
+        const string title="The garden gate is open";
+        var reply=Answer("花园大门开着");
+        await RefreshHeading(title);
+        var second=await reply;
+        await Settle();
+        Assert(second.SequenceEqual(new[]{title}) && session.Calls==2 && session.Search("花园大门").Length==1,
+            "Dynamic API receives only the changed heading");
+        Assert(capture.LastRegions.Count==1 && capture.LastRegions[0]!=area &&
+            ReferenceEquals(original,session.Search("项目保存成功").Single().Hit),"Dynamic crop retains the other translated line");
+        await RefreshHeading("Preferences");
+        await Settle();
+        Assert(session.Search("花园大门").Length==0,"Dynamic replacement retires the old translation");
+        await RefreshHeading(title);
+        await Settle();
+        Assert(session.Calls==2 && !listener.Pending() && session.Search("花园大门").Length==1,
+            "Dynamic repeated heading reuses the local translation without another HTTP request");
+        demo.Heading=null;
+        demo.InvalidateVisual();
     }
 
     static async Task TestSmallText(App app)
@@ -238,6 +302,8 @@ internal static class Checks
         {
             await Task.Delay(130);
             Assert(display.Keep.IsChecked==false && display.FontScale.Value==100,"Default automatic font size and retention off");
+            Assert(display.DynamicRefresh.IsChecked==true,"Dynamic recognition on by default");
+            display.DynamicRefresh.IsChecked=false;
             display.FontValue.Text="161";
             display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert(display.Result==null && display.Note.IsVisible,"Invalid font scale blocked");
@@ -254,6 +320,7 @@ internal static class Checks
             Assert(display.FontValue.Text=="100","Font defaults restored");
             Assert(display.OrientationList.SelectedIndex==0,"Restoring defaults selects automatic four-way recognition");
             Assert(display.TinyText.IsChecked==true,"Restoring defaults enables small-text recognition");
+            Assert(display.DynamicRefresh.IsChecked==true,"Restoring defaults enables dynamic recognition");
             Assert(display.SmallScaleList.SelectedIndex==0 && display.SmallScaleList.IsEnabled,
                 "Restoring defaults selects automatic OCR scale");
             display.OrientationList.SelectedIndex=3;
@@ -264,13 +331,14 @@ internal static class Checks
             display.SmallScaleList.SelectedIndex=7;
             await Task.Delay(90);
             Snap("display",display);
+            display.DynamicRefresh.IsChecked=false;
             display.FontValue.Text="120";
             display.OrientationList.SelectedIndex=4;
             display.TinyText.IsChecked=false;
             display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         };
         display.ShowDialog();
-        Assert(Settings.Load() is {FontPercent:120,KeepTranslations:true,Orientation:4,EnhanceSmallText:false,SmallTextScale:8},
+        Assert(Settings.Load() is {FontPercent:120,KeepTranslations:true,Orientation:4,EnhanceSmallText:false,SmallTextScale:8,DynamicRefresh:false},
             "Saved 8x recognition independently from the caption size");
         var editor=new HotkeyWindow(hotkeys,new Settings()){Owner=main};
         editor.Show();
@@ -349,7 +417,11 @@ internal static class Checks
         demo.Changed=true; demo.InvalidateVisual();
         await Task.Delay(1840);
         Assert(Get<IReadOnlyList<Caption>>(overlay,"labels").Any(c=>c.Hit.Text.Contains("Game")),"Auto refresh");
+        Assert(ReferenceEquals(list.Single(c=>c.Text=="取消").Hit,session.Search("取消").Single().Hit),
+            "Dynamic automatic refresh preserves the original button and translation");
         main.ReturnHome();
+        await Task.Delay(150);
+        await TestDynamicApi(b,demo);
         await Task.Delay(150);
         var cursor = new System.Drawing.Point(b.X+b.Width/2,b.Y+b.Height/2);
         using(var hover=new Session(new Settings{PointerWidth=470,PointerHeight=210,PointerDwellMs=300},()=>cursor))

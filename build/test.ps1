@@ -10,6 +10,8 @@ try {
     if ($LASTEXITCODE) {throw 'Hotkey test failed.'}
     dotnet run --project test\OcrTest -c Release
     if ($LASTEXITCODE) {throw 'OCR test failed.'}
+    dotnet run --project test\DynamicTest -c Release
+    if ($LASTEXITCODE) {throw 'Dynamic OCR test failed.'}
     dotnet run --project test\OrientationTest -c Release -- --tiny
     if ($LASTEXITCODE) {throw 'Orientation test failed.'}
     dotnet run --project test\TinyTest -c Release

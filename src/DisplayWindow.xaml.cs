@@ -76,6 +76,7 @@ public partial class DisplayWindow : Window
         Keep.IsChecked = settings.KeepTranslations;
         OrientationList.SelectedIndex = settings.Orientation;
         TinyText.IsChecked = settings.EnhanceSmallText;
+        DynamicRefresh.IsChecked = settings.DynamicRefresh;
         SmallScaleList.SelectedIndex = settings.SmallTextScale is >= 2 and <= 8 ? settings.SmallTextScale - 1 : 0;
         SetPercent(settings.FontPercent);
     }
@@ -96,6 +97,7 @@ public partial class DisplayWindow : Window
         {
             KeepTranslations = Keep.IsChecked == true,
             EnhanceSmallText = TinyText.IsChecked == true,
+            DynamicRefresh = DynamicRefresh.IsChecked == true,
             SmallTextScale = SmallScaleList.SelectedIndex > 0 ? SmallScaleList.SelectedIndex + 1 : 0,
             FontPercent = percent,
             Orientation = Math.Max(0, OrientationList.SelectedIndex)

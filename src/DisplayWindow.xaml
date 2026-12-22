@@ -117,6 +117,10 @@
      </Grid>
      <TextBlock x:Name="TinyTextHint" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Dim}"
                 LineHeight="20" Text="倍率越高，识别越慢。译文位置和字号不受影响。"/>
+     <CheckBox x:Name="DynamicRefresh" Content="动态识别" Template="{StaticResource KeepSwitch}" Cursor="Hand" Margin="0,8,0,0"
+               AutomationProperties.Name="动态识别" AutomationProperties.HelpText="{Binding Text, ElementName=DynamicRefreshHint}"/>
+     <TextBlock x:Name="DynamicRefreshHint" Margin="0,2,0,0" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Dim}"
+                LineHeight="20" Text="框选和全屏刷新时，只识别变化区域，其他位置沿用原译文。"/>
     </StackPanel>
    </Border>
 

@@ -99,6 +99,7 @@ internal sealed class Hotkeys : IDisposable
         (HotAction.Orientation,    "切换原文方向",    "Ctrl+5"),
         (HotAction.TinyText,       "开关小字增强",    "Ctrl+6"),
         (HotAction.SmallScale,     "切换识别倍率",    "Ctrl+7"),
+        (HotAction.DynamicRefresh, "开关动态识别",    "Ctrl+8"),
         (HotAction.FindNext,       "下一处",         "F3"),
         (HotAction.FindPrevious,   "上一处",         "Shift+F3"),
         (HotAction.FindClose,      "关闭查找",       "Esc")
@@ -138,7 +139,7 @@ internal sealed class Hotkeys : IDisposable
         <= HotAction.TestApi => Scope.Api,
         HotAction.Defaults => Scope.Pointer | Scope.Display,
         HotAction.Save => Scope.Api | Scope.Pointer | Scope.Display,
-        HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale => Scope.Display,
+        HotAction.Orientation or HotAction.TinyText or HotAction.SmallScale or HotAction.DynamicRefresh => Scope.Display,
         HotAction.FindNext or HotAction.FindPrevious or HotAction.FindClose => Scope.Find,
         _ => Scope.Pointer
     };

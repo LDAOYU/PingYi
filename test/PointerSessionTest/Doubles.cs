@@ -59,6 +59,7 @@ namespace PingYi
         public int Orientation { get; set; }
         public bool EnhanceSmallText { get; set; } = true;
         public int SmallTextScale { get; set; }
+        public bool DynamicRefresh { get; set; } = true;
         public string Language => "en-US";
         public int Delay => 750;
         public int Style => 0;
@@ -127,6 +128,10 @@ namespace PingYi
         public static ScreenCache Last { get; private set; } = null!;
         public ScreenCache() => Last = this;
         public List<Rectangle> Reads { get; } = new();
+        public List<bool> DynamicReads { get; } = new();
+        // Reuse a reference for unchanged OCR, or replace it with a fresh set
+        // of occurrences (including duplicate strings at distinct locations).
+        public IReadOnlyList<TextBoxHit>? Frame;
         public int LastOrientation;
         public bool LastEnhancement;
         public int LastScale;
@@ -137,8 +142,10 @@ namespace PingYi
         public bool IncludeTerm = true;
         public Action? Complete;
         public Task<IReadOnlyList<TextBoxHit>> ReadAsync(Rectangle area, string tag, CancellationToken token,
-            Action? captured = null, int orientation = 0, bool enhanceSmallText = true, int smallTextScale = 0)
+            Action? captured = null, int orientation = 0, bool enhanceSmallText = true, int smallTextScale = 0,
+            bool dynamicRefresh = true)
         {
+            DynamicReads.Add(dynamicRefresh);
             LastScale = smallTextScale;
             LastOrientation = orientation;
             LastEnhancement = enhanceSmallText;
@@ -149,14 +156,17 @@ namespace PingYi
                 FailNext = false;
                 return Task.FromException<IReadOnlyList<TextBoxHit>>(new InvalidOperationException("OCR failed"));
             }
-            var hits = new List<TextBoxHit>();
-            if (!EmptyNext)
+            IReadOnlyList<TextBoxHit> result;
+            if (EmptyNext) result = Array.Empty<TextBoxHit>();
+            else if (Frame != null) result = Frame;
+            else
             {
+                var hits = new List<TextBoxHit>();
                 if (IncludeTerm) hits.Add(new TextBoxHit(new Rectangle(area.X + 10, area.Y + 12, 110, 20), "Open File"));
                 hits.Add(new TextBoxHit(new Rectangle(area.X + 10, area.Y + 46, 345, 20), Sentence));
+                result = hits;
             }
             EmptyNext = false;
-            IReadOnlyList<TextBoxHit> result = hits;
             if (!DelayNext) return Task.FromResult(result);
             DelayNext = false;
             var pending = new TaskCompletionSource<IReadOnlyList<TextBoxHit>>();
@@ -197,7 +207,9 @@ namespace PingYi
                 FailNext = false;
                 return Task.FromException<string[]>(new InvalidOperationException("API failed"));
             }
-            var reply = lines.Select(_ => BlankNext ? "  " : $"译文{Requests.Count}").ToArray();
+            // Different answers per line expose any index mix-up in a batch.
+            var reply = lines.Select((_, i) => BlankNext ? "  " : lines.Length == 1
+                ? $"译文{Requests.Count}" : $"译文{Requests.Count}.{i+1}").ToArray();
             BlankNext = false;
             if (!DelayNext) return Task.FromResult(reply);
             DelayNext = false;
