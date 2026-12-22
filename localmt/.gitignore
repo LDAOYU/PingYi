@@ -1,0 +1,8 @@
+/dist/
+/_probe/
+/wheels/
+*.obj
+*.argosmodel
+*.zip
+*.part
+__pycache__/

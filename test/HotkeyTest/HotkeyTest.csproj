@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>PingYi</RootNamespace>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <StartupObject>PingYi.HotkeyChecks</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Oriented*.cs" />
+    <Compile Include="..\..\src\CaptionPainter.cs"/>
+    <Compile Include="..\..\src\HotAction.cs;..\..\src\Hotkeys.cs;..\..\src\HotkeyWindow.xaml.cs;..\..\src\Windows.cs;..\..\src\Settings.cs;..\..\src\ScreenReader.cs" />
+    <ApplicationDefinition Include="..\..\src\App.xaml" Link="App.xaml" />
+    <Page Include="..\..\src\HotkeyWindow.xaml" Link="HotkeyWindow.xaml" />
+    <Resource Include="..\..\src\app.ico" Link="app.ico"/>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

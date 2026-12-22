@@ -1,0 +1,512 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Interop;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+using Area = System.Drawing.Rectangle;
+
+namespace PingYi;
+internal sealed class DemoSurface : DesktopWindow
+{
+    public DemoSurface(Area area) : base(area) {}
+    public bool Changed;
+    public BitmapSource? Fixture;
+    protected override void Paint(DrawingContext dc,double dpi)
+    {
+        if (Fixture != null)
+        {
+            dc.DrawImage(Fixture,new Rect(0,0,Region.Width,Region.Height));
+            return;
+        }
+        dc.DrawRectangle(Native.Ink("#F1F6FC"),null,new Rect(0,0,Region.Width,Region.Height));
+        dc.DrawText(Native.Label(Changed ? "Game Settings" : "Preferences", 26, Native.Ink("#13243D")), new Point(30,23));
+        dc.DrawText(Native.Label("Your project has been saved successfully.", 18,Native.Ink("#13243D")), new Point(30,75));
+        dc.DrawRoundedRectangle(Native.Ink("#0B626F"),null,new Rect(30,135,208,50),9,9);
+        dc.DrawText(Native.Label("Open File", 20, Brushes.White), new Point(82,146));
+        dc.DrawRoundedRectangle(Native.Ink("#142A41"),null,new Rect(250,135,190,50),9,9);
+        dc.DrawText(Native.Label("Cancel", 20, Brushes.White), new Point(310,146));
+    }
+}
+internal static class Checks
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint SendMessageW(nint hwnd, int msg, nint wp, nint lp);
+    static int failures;
+    static void Assert(bool ok,string msg) { Console.WriteLine((ok?"PASS ":"FAIL ")+msg); if (!ok) failures++; }
+    static T Get<T>(object owner,string name) => (T)owner.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(owner)!;
+    static void Snap(string name, params Window[] views)
+    {
+        var w=views[0];
+        var dpi=VisualTreeHelper.GetDpi(w);
+        var target = new RenderTargetBitmap((int)Math.Round(w.ActualWidth*dpi.DpiScaleX),(int)Math.Round(w.ActualHeight*dpi.DpiScaleY),dpi.PixelsPerInchX,dpi.PixelsPerInchY,PixelFormats.Pbgra32);
+        foreach(var v in views) target.Render(v);
+        var png=new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(target));
+        using var fs=File.Create(Path.Combine("build",name+".png"));
+        png.Save(fs);
+    }
+    // Render only our test windows, including the crop of the monitor-wide search layer.
+    static void SnapMatch(Area area,params Window[] views)
+    {
+        var frame=new DrawingVisual();
+        using(var dc=frame.RenderOpen())
+        {
+            foreach (var window in views)
+            {
+                var screen=Native.Physical(window);
+                var dpi=VisualTreeHelper.GetDpi(window);
+                var brush=new VisualBrush(window) {
+                    ViewboxUnits=BrushMappingMode.Absolute,
+                    Viewbox=new Rect((area.X-screen.X)/dpi.DpiScaleX,(area.Y-screen.Y)/dpi.DpiScaleY,
+                        area.Width/dpi.DpiScaleX,area.Height/dpi.DpiScaleY)
+                };
+                dc.DrawRectangle(brush,null,new Rect(0,0,area.Width,area.Height));
+            }
+        }
+        var bitmap=new RenderTargetBitmap(area.Width,area.Height,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(frame);
+        var encoder=new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var fs=File.Create(Path.Combine("build","search-hit.png"));
+        encoder.Save(fs);
+    }
+    static async Task TestModels(ApiWindow api)
+    {
+        using var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        async Task<string> Respond(string payload)
+        {
+            using var tcp=await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(4));
+            using var stream=tcp.GetStream();
+            using var reader=new StreamReader(stream,Encoding.UTF8);
+            var line=await reader.ReadLineAsync();
+            int len=0;
+            while(await reader.ReadLineAsync() is {Length:>0} h)
+                if(h.StartsWith("Content-Length: "))len=int.Parse(h.Split(' ')[1]);
+            var body=new char[len];
+            if(len>0)await reader.ReadBlockAsync(body.AsMemory());
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n"+payload));
+            return line+"\n"+new string(body);
+        }
+        api.Provider.SelectedIndex=1;
+        api.BaseUrl.Text="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1/chat/completions";
+        api.Secret.Password="test-key-only";
+        var get=Respond(JsonSerializer.Serialize(new{data=new[]{new{id="alpha"},new{id="tiny-chat"},new{id="tiny-chat"}}}));
+        api.FetchModels.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert((await get).StartsWith("GET /v1/models "), "Fetch button sends GET to model endpoint");
+        for(int i=0;i<60 && !api.Model.IsEnabled;i++)await Task.Delay(50);
+        Assert(api.Model.Items.Count==2,"Deduplicated upstream dropdown");
+        api.Model.SelectedIndex=1;
+        api.Model.IsDropDownOpen=false;
+        await Task.Delay(100);
+        Assert(api.Model.Text=="tiny-chat","Selected dropdown model");
+        Snap("api-selected",api);
+        var post=Respond(JsonSerializer.Serialize(new{choices=new[]{new{message=new{content=JsonSerializer.Serialize(new[]{"保存成功"})}}}}));
+        api.Test.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var sent=await post;
+        Assert(sent.StartsWith("POST /v1/chat/completions ")&&JsonDocument.Parse(sent.Split('\n')[1]).RootElement.GetProperty("model").GetString()=="tiny-chat","Selected model reaches chat request");
+        for(int i=0;i<60 && !api.Model.IsEnabled;i++)await Task.Delay(50);
+        Assert(api.Info.Text.Contains("保存成功"),"Request response");
+        api.Model.Text="typed-model";
+        Assert(api.Model.Text=="typed-model","Manual entry");
+        api.BaseUrl.Text="http://127.0.0.1:1";
+        Assert(api.Model.Items.Count==0 && api.Secret.Password.Length==0,"Invalidate list and key on URL change");
+    }
+
+    static async Task TestSmallText(App app)
+    {
+        var file=Path.GetFullPath(Path.Combine("build","tiny-yahei-dark-11.png"));
+        if (!File.Exists(file)) return;
+        var image=new BitmapImage(new Uri(file));
+        var screen=Forms.Screen.PrimaryScreen!.Bounds;
+        var area=new Area(screen.Left+(screen.Width-image.PixelWidth)/2,screen.Top+(screen.Height-image.PixelHeight)/2,
+            image.PixelWidth,image.PixelHeight);
+        var sample=new DemoSurface(area){Fixture=image};
+        sample.Open();
+        try
+        {
+            await Task.Delay(210);
+            var cursor = new System.Drawing.Point(area.Left+area.Width/2,area.Top+area.Height/2);
+            using var session=new Session(new Settings{PointerWidth=area.Width,PointerHeight=area.Height,
+                PointerDwellMs=160,PointerFrame=false},()=>cursor);
+            session.Start();
+            var overlay=app.Windows.OfType<TranslationWindow>().Single();
+            IReadOnlyList<Caption> Labels()=>Get<IReadOnlyList<Caption>>(overlay,"labels");
+            for(int i=0;i<80 && Labels().Count<12;i++) await Task.Delay(60);
+            await Task.Delay(120);
+            var labels=Labels();
+            Console.WriteLine("Tiny overlay "+string.Join(" | ",labels.Select(c=>c.Text)));
+            Assert(labels.Count>=10 && labels.Any(l=>l.Text=="文件") && labels.Any(l=>l.Text=="打开文件"),
+                "Small screen controls translated through the actual pointer session");
+            Assert(labels.All(c=>area.Contains(c.Hit.Bounds)) && labels.All(c=>
+                CaptionPainter.Fit(c,labels,area,100,Brushes.White).Size is >=7 and <=14),
+                "Magnification does not scale up 11px captions or move them out of the selection");
+            var fileLabel=labels.FirstOrDefault(c=>c.Text=="文件")?.Hit.Bounds;
+            Assert(fileLabel is Area rect && Math.Abs(rect.Left+rect.Width*.5-(cursor.X-110))<3 &&
+                Math.Abs(rect.Top+rect.Height*.5-(cursor.Y-52.8))<3 && Native.WindowFromPoint(
+                new System.Drawing.Point(cursor.X-110,cursor.Y-53))==new WindowInteropHelper(sample).Handle,
+                "Small translated File menu remains centred on the original click target");
+            Snap("tiny-overlay",sample,overlay);
+            session.EditDisplay(true);
+            session.SetRecognition(0,true,8);
+            session.EditDisplay(false);
+            for(int i=0;i<90 && overlay.IsVisible;i++) await Task.Delay(65);
+            await Task.Delay(100);
+            var fresh=app.Windows.OfType<TranslationWindow>().Single();
+            var zoomed=Get<IReadOnlyList<Caption>>(fresh,"labels");
+            Assert(fresh!=overlay && Native.Physical(fresh)==area && zoomed.Count>=9,
+                "Changing to 8x in a live pointer session keeps the same physical target");
+            Assert(zoomed.All(c=>area.Contains(c.Hit.Bounds) &&
+                CaptionPainter.Fit(c,zoomed,area,100,Brushes.White).Size is >=7 and <=14),
+                "8x OCR uses the original 11px font scale");
+            Assert(zoomed.Any(c=>c.Text=="文件" && c.Hit.Bounds.Contains(cursor.X-110,cursor.Y-53)) &&
+                Native.WindowFromPoint(new System.Drawing.Point(cursor.X-110,cursor.Y-53))==
+                new WindowInteropHelper(sample).Handle,"8x OCR keeps the original menu click location");
+            Snap("tiny-overlay-8x",sample,fresh);
+        }
+        finally { sample.Close(); }
+    }
+
+    static async Task TestSidebars(App app)
+    {
+        var file=Path.GetFullPath(Path.Combine("build","orientation-compact-20.png"));
+        if (!File.Exists(file)) return;
+        var image=new BitmapImage(new Uri(file));
+        var screen=Forms.Screen.PrimaryScreen!.Bounds;
+        var area=new Area(screen.Left+(screen.Width-image.PixelWidth)/2,screen.Top+(screen.Height-image.PixelHeight)/2,
+            image.PixelWidth,image.PixelHeight);
+        var sample=new DemoSurface(area){Fixture=image};
+        sample.Open();
+        try
+        {
+            await Task.Delay(230);
+            using var session=new Session(area,new Settings{Refresh=0});
+            session.Start();
+            var overlay=app.Windows.OfType<TranslationWindow>().Single();
+            IReadOnlyList<Caption> Labels()=>Get<IReadOnlyList<Caption>>(overlay,"labels");
+            for(int i=0;i<60 && Labels().Count<13;i++) await Task.Delay(60);
+            await Task.Delay(130);
+            Console.WriteLine("Rotated demo "+string.Join(" | ",Labels().Select(c=>$"{c.Hit.Rotation}° {c.Text}")));
+            Assert(Labels().Any(c=>c.Hit.Rotation==90 && c.Text=="设置") &&
+                Labels().Any(c=>c.Hit.Rotation==270 && c.Text=="图层") &&
+                Labels().Any(c=>c.Hit.Rotation==180 && c.Text=="取消"),"Physical screen capture to multi-direction Chinese captions");
+            Assert(Labels().Count>=11 && Labels().All(c=>Native.WindowFromPoint(new System.Drawing.Point(
+                c.Hit.Bounds.Left+c.Hit.Bounds.Width/2,c.Hit.Bounds.Top+c.Hit.Bounds.Height/2))==
+                new WindowInteropHelper(sample).Handle),"Mouse hits the original control under every rotated caption");
+            Snap("direction-overlay",sample,overlay);
+            session.EditDisplay(true);
+            session.SetRecognition(2,true);
+            session.EditDisplay(false);
+            for(int i=0;i<50 && Labels().Any(c=>c.Hit.Rotation!=90);i++) await Task.Delay(70);
+            Assert(Labels().Count(c=>c.Hit.Rotation==90)>=2 && Labels().All(c=>c.Hit.Rotation==90),
+                "Live change of direction triggers a fresh recognition on a static screen");
+        }
+        finally { sample.Close(); }
+    }
+
+    static async Task Test(App app)
+    {
+        await Task.Delay(450);
+        var main=(MainWindow)app.MainWindow;
+        Console.WriteLine(main.Title+" "+main.ActualWidth+" "+main.ActualHeight);
+        Snap("home",main);
+        main.Original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(main.Open.Text=="Open File","Original preview");
+        main.Chinese.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(main.Open.Text=="打开文件","Chinese preview");
+        var api=new ApiWindow(new Settings()){Owner=main};
+        api.Show();
+        await Task.Delay(240);
+        Snap("api",api);
+        await TestModels(api);
+        api.Close();
+        var hotkeys=Get<Hotkeys>(main,"keys");
+        var display = new DisplayWindow(new Settings(),"F9"){Owner=main};
+        display.ContentRendered += async (_,_) =>
+        {
+            await Task.Delay(130);
+            Assert(display.Keep.IsChecked==false && display.FontScale.Value==100,"Default automatic font size and retention off");
+            display.FontValue.Text="161";
+            display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(display.Result==null && display.Note.IsVisible,"Invalid font scale blocked");
+            display.FontScale.Value=130;
+            display.OrientationList.SelectedIndex=2;
+            Assert(display.SmallScaleList.Items.Count==8 && display.SmallScaleList.SelectedIndex==0,
+                "Default OCR scale is automatic with seven manual choices");
+            display.SmallScaleList.SelectedIndex=7;
+            display.TinyText.IsChecked=false;
+            Assert(!display.SmallScaleList.IsEnabled && display.SmallScaleList.SelectedIndex==7,
+                "Turning off small-text enhancement preserves the selected 8x scale");
+            Assert(display.FontValue.Text=="130","Preview slider updates percentage");
+            display.Defaults.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(display.FontValue.Text=="100","Font defaults restored");
+            Assert(display.OrientationList.SelectedIndex==0,"Restoring defaults selects automatic four-way recognition");
+            Assert(display.TinyText.IsChecked==true,"Restoring defaults enables small-text recognition");
+            Assert(display.SmallScaleList.SelectedIndex==0 && display.SmallScaleList.IsEnabled,
+                "Restoring defaults selects automatic OCR scale");
+            display.OrientationList.SelectedIndex=3;
+            Assert(display.OrientationHint.Text.Length>0,"Show direction help");
+            display.OrientationList.SelectedIndex=0;
+            display.Keep.IsChecked=true;
+            display.FontValue.Text="100";
+            display.SmallScaleList.SelectedIndex=7;
+            await Task.Delay(90);
+            Snap("display",display);
+            display.FontValue.Text="120";
+            display.OrientationList.SelectedIndex=4;
+            display.TinyText.IsChecked=false;
+            display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        };
+        display.ShowDialog();
+        Assert(Settings.Load() is {FontPercent:120,KeepTranslations:true,Orientation:4,EnhanceSmallText:false,SmallTextScale:8},
+            "Saved 8x recognition independently from the caption size");
+        var editor=new HotkeyWindow(hotkeys,new Settings()){Owner=main};
+        editor.Show();
+        await Task.Delay(220);
+        Snap("shortcuts",editor);
+        editor.Close();
+        var options=new PointerWindow(new Settings(),"F8"){Owner=main};
+        options.ContentRendered+=async (_,_)=>{
+            await Task.Delay(160);
+            Snap("pointer-options",options);
+            var preview=app.Windows.OfType<PointerPreview>().Single();
+            Assert(Native.Physical(preview).Size==new System.Drawing.Size(480,320),"Default actual-size preview");
+            Snap("size-preview",preview);
+            options.DelayValue.Text = "0";
+            options.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(options.Result == null, "Invalid delay blocked");
+            options.DelayValue.Text = "0.4";
+            options.WidthValue.Text = "566";
+            options.HeightValue.Text = "212";
+            options.RadiusValue.Text = "17";
+            options.AutoMove.IsChecked=false;
+            await Task.Delay(180);
+            Assert(Native.Physical(preview).Size==new System.Drawing.Size(566,212),"Resize preview in real time");
+            options.ShowPreview.IsChecked=false;
+            Assert(!preview.IsVisible,"Disable sizing preview");
+            options.ShowPreview.IsChecked=true;
+            await Task.Delay(150);
+            options.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        };
+        options.ShowDialog();
+        Assert(!app.Windows.OfType<PointerPreview>().Any(),"Cleanup sizing preview");
+        Assert(Settings.Load() is {PointerWidth:566,PointerHeight:212,PointerRadius:17,PointerDwellMs:400,PointerAutoMove:false},
+            "Pointer dimensions, radius and delay saved");
+        main.PointerButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(350);
+        Assert(Get<Session>(main,"session")?.FollowsPointer==true,"Pointer mode starts");
+        main.ReturnHome();
+        await Task.Delay(100);
+        main.PickButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(400);
+        Selection pick=Get<Selection>(main,"picker");
+        Assert(pick!=null && !main.IsVisible, "Pick mode");
+        foreach(var pane in app.Windows.OfType<SelectorPane>())
+        {
+            var rect=Native.Physical(pane);
+            Assert(Forms.Screen.AllScreens.Any(s=>s.Bounds==rect),"Selector covers "+rect);
+        }
+        var monitor=Forms.Screen.PrimaryScreen!.Bounds;
+        var b=new Area(monitor.Width/2-235,monitor.Height/2-105,470,210);
+        var demo = new DemoSurface(b);
+        demo.Open();
+        pick!.Finish(b);
+        await Task.Delay(320);
+        var session=Get<Session>(main,"session");
+        var overlay=app.Windows.OfType<TranslationWindow>().Single();
+        Assert(session != null && !main.IsVisible,"Translation active");
+        session!.Toggle();
+        await Task.Delay(1100);
+        Assert(session.Paused && overlay.Opacity==0, "Paused");
+        session.Toggle();
+        for (int i=0;i<110;i++) {
+            await Task.Delay(120);
+            if (Get<IReadOnlyList<Caption>>(overlay,"labels").Count>=4) break;
+            if (!overlay.IsVisible) break;
+        }
+        await Task.Delay(200);
+        Console.WriteLine("Errors: "+main.Notice.Text);
+        var list=Get<IReadOnlyList<Caption>>(overlay,"labels");
+        Console.WriteLine(string.Join(" | ",list.Select(c=>c.Hit.Text+" => "+c.Text)));
+        Assert(list.Any(c=>c.Text.Contains("保存")) && list.Any(c=>c.Text=="取消"),"Model and glossary");
+        var bar=app.Windows.OfType<Toolbar>().Single();
+        Assert(bar.IsVisible && !Native.Physical(bar).IntersectsWith(b),"Toolbar avoids selection");
+        Snap("before",demo);
+        Snap("after",demo,overlay);
+        Snap("bar",bar);
+        demo.Changed=true; demo.InvalidateVisual();
+        await Task.Delay(1840);
+        Assert(Get<IReadOnlyList<Caption>>(overlay,"labels").Any(c=>c.Hit.Text.Contains("Game")),"Auto refresh");
+        main.ReturnHome();
+        await Task.Delay(150);
+        var cursor = new System.Drawing.Point(b.X+b.Width/2,b.Y+b.Height/2);
+        using(var hover=new Session(new Settings{PointerWidth=470,PointerHeight=210,PointerDwellMs=300},()=>cursor))
+        {
+            hover.Start();
+            var layer=app.Windows.OfType<TranslationWindow>().Single();
+            for(int i=0;i<60 && Get<IReadOnlyList<Caption>>(layer,"labels").Count<4;i++)await Task.Delay(100);
+            var initial=Get<IReadOnlyList<Caption>>(layer,"labels");
+            Snap("pointer-translation",demo,layer);
+            Assert(initial.Count>=4,"Real hover OCR, model, and translation");
+            cursor.Offset(6,4);
+            await Task.Delay(490);
+            Assert(ReferenceEquals(initial,Get<IReadOnlyList<Caption>>(layer,"labels")) && Native.Physical(layer)==b, "Overlay unchanged under jitter");
+            cursor.Offset(115,49);
+            await Task.Delay(440);
+            Assert(ReferenceEquals(initial,Get<IReadOnlyList<Caption>>(layer,"labels")) && Native.Physical(layer)==b, "User can move throughout the result");
+            var other=Forms.Screen.AllScreens.FirstOrDefault(x=>!x.Primary);
+            if(other!=null)
+            {
+                cursor=other.Bounds.Location;
+                await Task.Delay(155);
+                var next=app.Windows.OfType<TranslationWindow>().Single(w=>w!=layer);
+                Assert(Native.Physical(next)==new Area(cursor,b.Size) && layer.IsVisible, "Preview relocated across displays, old labels remain");
+                cursor=new System.Drawing.Point(b.X+250,b.Y+98);
+                await Task.Delay(140);
+                Assert(!next.IsVisible && layer.IsVisible,"Return to old box cancels dwell");
+            }
+        }
+        cursor=new System.Drawing.Point(b.X+b.Width/2,b.Y+b.Height/2);
+        bool keyHeld=true;
+        main.ReadPointer=()=>cursor;
+        main.IsPressed=vk=>keyHeld && vk==0x86;
+        var settings=Get<Settings>(main,"config");
+        settings.PointerWidth=470;
+        settings.PointerHeight=210;
+        var binding=Enum.GetValues<HotAction>().ToDictionary(k=>k,k=>"");
+        binding[HotAction.Retarget]="Ctrl+Alt+Shift+F23";
+        binding[HotAction.Clear]="Ctrl+Alt+Shift+F22";
+        binding[HotAction.Keep]="Ctrl+Alt+Shift+F21";
+        binding[HotAction.DisplayOptions]="Ctrl+Alt+Shift+F20";
+        binding[HotAction.Find]="Ctrl+Alt+Shift+F19";
+        binding[HotAction.FindNext]="F18";
+        binding[HotAction.FindClose]="Esc";
+        hotkeys.Register(binding);
+        void PressKey(HotAction action=HotAction.Retarget) => SendMessageW(new WindowInteropHelper(main).Handle,0x312,
+            0x5100+(int)action,(hotkeys.VirtualKey(action)<<16)|7);
+        PressKey();
+        await Task.Delay(440);
+        var guide=app.Windows.OfType<TranslationWindow>().Single();
+        Assert(Get<bool>(guide,"aiming") && Get<IReadOnlyList<Caption>>(guide,"labels").Count==0,"Holding customized shortcut previews without OCR");
+        Snap("key-preview",demo,guide);
+        keyHeld=false;
+        for(int i=0;i<70 && Get<IReadOnlyList<Caption>>(guide,"labels").Count<4;i++)await Task.Delay(100);
+        Assert(Get<IReadOnlyList<Caption>>(guide,"labels").Count>=4 && !Get<bool>(guide,"aiming"),"Key release translates");
+        cursor.Offset(12,0);
+        PressKey();
+        await Task.Delay(610);
+        var replaced=app.Windows.OfType<TranslationWindow>().Single();
+        Assert(!guide.IsVisible && Native.Physical(replaced).Left==b.Left+12,"Short press inside a frame recenters and replaces");
+        var pointerSession=Get<Session>(main,"session");
+        PressKey(HotAction.DisplayOptions);
+        await Task.Delay(280);
+        var live = app.Windows.OfType<DisplayWindow>().Single();
+        Assert(live.ClearKey.Text==binding[HotAction.Clear] && replaced.IsVisible,"Open live display settings with custom clear binding");
+        live.FontValue.Text="118";
+        live.Keep.IsChecked=true;
+        live.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Task.Delay(150);
+        Assert(Get<Session>(main,"session")==pointerSession && Get<int>(replaced,"fontPercent")==118
+            && Settings.Load() is {KeepTranslations:true,FontPercent:118},"Changing font and retention keeps the translation session");
+        var secondArea = new Area(b.X,b.Bottom+15,b.Width,b.Height);
+        var secondDemo = new DemoSurface(secondArea);
+        secondDemo.Open();
+        cursor=new System.Drawing.Point(secondArea.X+235,secondArea.Y+105);
+        await Task.Delay(100);
+        PressKey();
+        for(int i=0;i<65;i++)
+        {
+            await Task.Delay(100);
+            if (!replaced.IsVisible) break;
+        }
+        await Task.Delay(140);
+        var liveLayers=app.Windows.OfType<TranslationWindow>().Where(w=>w.IsVisible && w.Opacity>0).ToArray();
+        var captions=liveLayers.SelectMany(w=>Get<IReadOnlyList<Caption>>(w,"labels")).ToArray();
+        Assert(liveLayers.Length==2 && liveLayers.All(w=>Get<int>(w,"fontPercent")==118)
+            && captions.Any(c=>b.Contains(c.Hit.Bounds)) && captions.Any(c=>secondArea.Contains(c.Hit.Bounds)),
+            "Two translated positions remain visible with the requested scale");
+        PressKey(HotAction.Find);
+        await Task.Delay(240);
+        var search=app.Windows.OfType<FindWindow>().Single();
+        search.Query.Text=" cANcel ";
+        await Task.Delay(180);
+        var mark=app.Windows.OfType<FindOverlay>().Single();
+        Assert(search.Count.Text=="1 / 2" && search.Translation.Text=="取消" && b.Contains(mark.Current),
+            "Search finds the retained label first and previews the translation");
+        search.Query.Text="取消";
+        await Task.Delay(130);
+        Snap("find",search);
+        SnapMatch(b,demo,liveLayers.Single(w=>Get<IReadOnlyList<Caption>>(w,"labels")
+            .Any(c=>c.Hit.Bounds==mark.Current)),mark);
+        void LocalKey(System.Windows.Input.Key key) => search.RaiseEvent(new System.Windows.Input.KeyEventArgs(
+            System.Windows.Input.Keyboard.PrimaryDevice,PresentationSource.FromVisual(search),0,key)
+            {RoutedEvent=System.Windows.Input.Keyboard.PreviewKeyDownEvent});
+        LocalKey(System.Windows.Input.Key.F18);
+        await Task.Delay(140);
+        var selected=mark.Current;
+        Assert(search.Count.Text=="2 / 2" && secondArea.Contains(selected) && !Native.Physical(search).IntersectsWith(selected),
+            "Search in Chinese and customized Next jump to the current overlay");
+        Assert(Native.WindowFromPoint(new System.Drawing.Point(selected.X+selected.Width/2,selected.Y+selected.Height/2))==
+            new WindowInteropHelper(secondDemo).Handle,"Search highlight is click-through");
+        search.Next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(b.Contains(mark.Current),"Find next wraps");
+        search.Previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(mark.Current==selected,"Find previous wraps");
+        search.Query.Text="missing";
+        Assert(mark.Current.IsEmpty && !search.Next.IsEnabled && search.Count.Text=="未找到","Miss clears highlights");
+        search.Query.Text="";
+        Assert(search.Count.Text=="" && !search.Previous.IsEnabled,"Empty search resets the preview");
+        LocalKey(System.Windows.Input.Key.Escape);
+        await Task.Delay(100);
+        Assert(!search.IsVisible && !mark.IsVisible && pointerSession.HasCaptions,"Esc closes search and preserves captions");
+        PressKey(HotAction.Find);
+        await Task.Delay(180);
+        app.Windows.OfType<FindWindow>().Single().Query.Text="取消";
+        PressKey(HotAction.Clear);
+        await Task.Delay(400);
+        Assert(pointerSession.Paused && !app.Windows.OfType<TranslationWindow>().Any() && Settings.Load().KeepTranslations &&
+            !app.Windows.OfType<FindWindow>().Any() && !app.Windows.OfType<FindOverlay>().Any(),
+            "Clear removes active and retained translations, pauses and keeps the preference");
+        PressKey();
+        for(int i=0;i<65 && !app.Windows.OfType<TranslationWindow>().Any(w=>Get<IReadOnlyList<Caption>>(w,"labels").Count>0);i++)
+            await Task.Delay(100);
+        Assert(!pointerSession.Paused && app.Windows.OfType<TranslationWindow>().Count()==1,"Retarget after clearing resumes without old layers");
+        PressKey(HotAction.Keep);
+        await Task.Delay(150);
+        Assert(!Settings.Load().KeepTranslations && main.KeepHint.Visibility==Visibility.Collapsed,"Global retention toggle persists");
+        main.ReturnHome();
+        secondDemo.Close();
+        demo.Close();
+        await Task.Delay(200);
+        await TestSidebars(app);
+        await TestSmallText(app);
+        Assert(main.IsVisible && app.Windows.Count==1,"Return home");
+    }
+    [STAThread] public static int Main()
+    {
+        Console.OutputEncoding=System.Text.Encoding.UTF8;
+        Settings.Root=Path.Combine(AppContext.BaseDirectory, "test-profile", Guid.NewGuid().ToString("N"));
+        var app=new App { InstanceSuffix="Test."+Environment.ProcessId };
+        app.InitializeComponent();
+        app.Dispatcher.InvokeAsync(async ()=>
+        {
+            try { await Test(app); }
+            catch (Exception e) { failures++;Console.WriteLine(e); }
+            finally { app.Shutdown(); }
+        },DispatcherPriority.ApplicationIdle);
+        app.Run();
+        return failures;
+    }
+}

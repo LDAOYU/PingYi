@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>Exe</OutputType>
+  <UseWPF>true</UseWPF>
+  <UseWindowsForms>true</UseWindowsForms>
+  <Nullable>enable</Nullable>
+  <ImplicitUsings>disable</ImplicitUsings>
+  <RootNamespace>PingYi</RootNamespace>
+  <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+  <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  <ApplicationManifest>..\..\src\app.manifest</ApplicationManifest>
+  <StartupObject>PingYi.Checks</StartupObject>
+ </PropertyGroup>
+ <ItemGroup>
+  <Page Include="..\..\src\DisplayWindow.xaml" Link="DisplayWindow.xaml"/>
+  <Page Include="..\..\src\FindWindow.xaml" Link="FindWindow.xaml"/>
+  <Page Include="..\..\src\HotkeyWindow.xaml" Link="HotkeyWindow.xaml"/>
+  <Compile Include="..\..\src\*.cs" Link="%(Filename)%(Extension)"/>
+  <ApplicationDefinition Include="..\..\src\App.xaml" Link="App.xaml" />
+  <Page Include="..\..\src\MainWindow.xaml;..\..\src\ApiWindow.xaml;..\..\src\PointerWindow.xaml" Link="%(Filename)%(Extension)"/>
+  <Resource Include="..\..\src\app.ico" Link="app.ico"/>
+  <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv"/>
+ </ItemGroup>
+</Project>

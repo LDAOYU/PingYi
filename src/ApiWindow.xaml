@@ -1,0 +1,82 @@
+<Window x:Class="PingYi.ApiWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource Shell}" Title="接口设置" Width="478" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+ <Window.Resources>
+  <ControlTemplate x:Key="ModelPicker" TargetType="ComboBox">
+   <Grid x:Name="Field">
+    <Border Style="{StaticResource Field}">
+     <Grid>
+      <TextBlock x:Name="Hint" Margin="12,0,0,0" Foreground="{StaticResource Dim}" FontSize="13" IsHitTestVisible="False"
+                 VerticalAlignment="Center" Visibility="Collapsed" Text="从列表选择或手动填写"/>
+      <TextBox x:Name="PART_EditableTextBox" IsReadOnly="{TemplateBinding IsReadOnly}" Margin="0,0,32,0"/>
+      <ToggleButton x:Name="Arrow" Width="34" HorizontalAlignment="Right" Focusable="False" ClickMode="Press" Cursor="Hand"
+                    IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" AutomationProperties.Name="选择模型">
+       <ToggleButton.Template>
+        <ControlTemplate TargetType="ToggleButton">
+         <Border Background="Transparent">
+          <Path HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{StaticResource Green}" StrokeThickness="1.5" Data="M0,0 L5,5 10,0"/>
+         </Border>
+        </ControlTemplate>
+       </ToggleButton.Template>
+      </ToggleButton>
+     </Grid>
+    </Border>
+    <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="3" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+     <Border Background="White" CornerRadius="8" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="4"
+             MinWidth="{Binding ActualWidth, ElementName=Field}" MaxWidth="430">
+      <ScrollViewer MaxHeight="228" CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+       <ItemsPresenter/>
+      </ScrollViewer>
+     </Border>
+    </Popup>
+   </Grid>
+   <ControlTemplate.Triggers>
+    <Trigger Property="HasItems" Value="False">
+     <Setter TargetName="Arrow" Property="Visibility" Value="Collapsed"/>
+     <Setter TargetName="PART_EditableTextBox" Property="Margin" Value="0"/>
+    </Trigger>
+    <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Hint" Property="Visibility" Value="Collapsed"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".62"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate>
+ </Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="24,0,24,24">
+   <Grid Height="64" Background="Transparent" MouseLeftButtonDown="Drag">
+    <TextBlock VerticalAlignment="Center" FontSize="19" FontWeight="Bold" Text="接口设置"/>
+    <Button HorizontalAlignment="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8BB;" FontSize="13" IsCancel="True" Height="32" Width="36"/>
+   </Grid>
+   <TextBlock Style="{StaticResource Label}" Text="服务商"/>
+   <ComboBox x:Name="Provider" SelectionChanged="ChangeProvider"><ComboBoxItem>DeepSeek</ComboBoxItem><ComboBoxItem>自定义 · OpenAI 兼容接口</ComboBoxItem></ComboBox>
+   <TextBlock Style="{StaticResource Label}" Margin="0,16,0,7" Text="接口地址"/>
+   <Border Style="{StaticResource Field}"><TextBox x:Name="BaseUrl" TextChanged="UrlChanged"/></Border>
+   <TextBlock Text="可填 Base URL（含所需的 /v1）或完整的 /chat/completions 地址。" FontSize="12" Foreground="{StaticResource Dim}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+   <TextBlock Style="{StaticResource Label}" Margin="0,15,0,7" Text="API Key"/>
+   <Border Style="{StaticResource Field}"><PasswordBox x:Name="Secret" PasswordChanged="KeyChanged" MaxLength="2048"/></Border>
+   <CheckBox x:Name="Remember" Margin="0,13,0,0" FontSize="13" VerticalContentAlignment="Center" Content="用当前 Windows 账户加密保存密钥"/>
+   <TextBlock Style="{StaticResource Label}" Margin="0,16,0,7" Text="模型名称"/>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+    <ComboBox x:Name="Model" IsEditable="True" IsTextSearchEnabled="False" Height="39" Template="{StaticResource ModelPicker}"
+              AutomationProperties.Name="模型名称" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+     <ComboBox.ItemsPanel>
+      <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+     </ComboBox.ItemsPanel>
+     <ComboBox.ItemTemplate>
+      <DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/></DataTemplate>
+     </ComboBox.ItemTemplate>
+    </ComboBox>
+    <Button Grid.Column="2" x:Name="FetchModels" Style="{StaticResource Light}" Foreground="{StaticResource Green}" Height="39" Click="Connect" Content="获取模型"/>
+   </Grid>
+   <TextBlock x:Name="Info" Foreground="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" LineHeight="19" Margin="0,6,0,0"
+              AutomationProperties.LiveSetting="Polite" Text="填好地址和密钥后可获取模型列表，也可以直接填写模型名称。"/>
+   <Border Background="#E7F2F0" CornerRadius="8" Padding="12,10" Margin="0,14,0,18">
+    <TextBlock Foreground="#2F635E" FontSize="12" TextWrapping="Wrap" LineHeight="19" Text="测试会发送一句示例英文，可能产生少量费用。在线翻译会将所选区域内未命中词典的文字发送到此接口。"/>
+   </Border>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Button x:Name="Test" Style="{StaticResource Light}" Click="Connect" Content="测试翻译"/>
+    <Button x:Name="Apply" Style="{StaticResource Primary}" Click="Save" Content="保存并使用" Grid.Column="2"/>
+   </Grid>
+  </StackPanel>
+ </ScrollViewer>
+</Window>

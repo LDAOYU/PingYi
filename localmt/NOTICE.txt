@@ -1,0 +1,33 @@
+屏译 · 离线英译中
+本组件由主程序启动，通过本地管道接收文本，使用 CPU 推理。无需配置 Python，也不会连接翻译服务。
+
+Translation weights and tokenizer
+English to Simplified Chinese, OPUS-MT via Argos Translate 1.9.
+Jörg Tiedemann and Santhosh Thottingal, “OPUS-MT — Building open translation
+services for the World”, EAMT 2020. https://aclanthology.org/2020.eamt-1.61/
+Original weights under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+Packaged by Argos Open Technologies. Model and tokenizer unmodified.
+Unused Stanza files omitted. See licenses/OPUS-MT-en-zh.md and
+licenses/LICENSE-CC-BY-4.0.txt for attribution information and license terms.
+https://argos-net.com/v1/translate-en_zh-1_9.argosmodel
+https://community.libretranslate.com/t/model-licenses-for-argos-translate/2442
+
+Runtime components
+• Python 3.12.10 (Windows embeddable distribution, selected files).
+  Copyright Python Software Foundation. See licenses/LICENSE-Python.txt.
+  https://www.python.org/downloads/release/python-31210/
+• SentencePiece 0.2.1 by Google, Apache 2.0. See licenses/LICENSE-SentencePiece.txt.
+  https://github.com/google/sentencepiece
+• CTranslate2 4.9.4 by SYSTRAN and the OpenNMT Authors, MIT.
+  See licenses/LICENSE-CTranslate2.txt. https://github.com/OpenNMT/CTranslate2
+  CPU inference only. The optional cuDNN runtime is not included.
+  Intel OpenMP (libiomp5md.dll) Copyright (C) 1997–2025 Intel Corporation.
+  All rights reserved. Distributed only as a runtime component of PingYi.
+  Reverse engineering, decompilation and disassembly of this Intel binary
+  are prohibited except to the extent that applicable law requires otherwise.
+  See licenses/LICENSE-Intel-OpenMP.txt, including the limitations of liability
+  in Section 7, and licenses/LICENSE-Intel-OpenMP-third-party.txt.
+  https://www.intel.com/content/www/us/en/developer/articles/license/end-user-license-agreement.html
+• Microsoft Visual C++ x64 redistributable runtime, Microsoft Corporation.
+  https://visualstudio.microsoft.com/license-terms/

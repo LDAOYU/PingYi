@@ -1,0 +1,2681 @@
+File	文件
+Files	文件
+Edit	编辑
+View	视图
+Insert	插入
+Format	格式
+Tools	工具
+Window	窗口
+Windows	窗口
+Help	帮助
+Menu	菜单
+Main Menu	主菜单
+File Menu	文件菜单
+Context Menu	右键菜单
+More	更多
+More Options	更多选项
+Show More	显示更多
+Show Less	收起
+Show More Options	显示更多选项
+Less	更少
+Actions	操作
+Action	操作
+Home	主页
+Start	开始
+Start Here	从这里开始
+Get Started	开始使用
+Getting Started	入门指南
+Welcome	欢迎
+Welcome Back	欢迎回来
+Quick Start	快速入门
+Quick Access	快速访问
+Dashboard	概览
+Overview	概览
+Explore	探索
+Discover	发现
+Library	资源库
+Workspace	工作区
+Workspaces	工作区
+New Workspace	新建工作区
+Switch Workspace	切换工作区
+Add Workspace	添加工作区
+Reset Workspace	重置工作区
+Reset Layout	重置布局
+Layout	布局
+Layouts	布局
+Default Layout	默认布局
+Save Layout	保存布局
+Full Screen	全屏
+Fullscreen	全屏
+Enter Full Screen	进入全屏
+Exit Full Screen	退出全屏
+Toggle Full Screen	切换全屏
+Toggle Fullscreen	切换全屏
+Minimize	最小化
+Maximize	最大化
+Restore Down	向下还原
+Always on Top	窗口置顶
+Stay on Top	保持置顶
+Pin	固定
+Unpin	取消固定
+Pin to Top	置顶
+New Tab	新建标签页
+Open in New Tab	在新标签页中打开
+Open in New Window	在新窗口中打开
+New Window	新建窗口
+Close Tab	关闭标签页
+Close Other Tabs	关闭其他标签页
+Close All Tabs	关闭所有标签页
+Reopen Closed Tab	重新打开关闭的标签页
+Next Tab	下一个标签页
+Previous Tab	上一个标签页
+Duplicate Tab	复制标签页
+Tab	标签页
+Tabs	标签页
+Panel	面板
+Panels	面板
+Dock	停靠
+Undock	取消停靠
+Sidebar	侧边栏
+Side Bar	侧边栏
+Toolbar	工具栏
+Toolbars	工具栏
+Status Bar	状态栏
+Menu Bar	菜单栏
+Title Bar	标题栏
+Navigation	导航
+Navigation Pane	导航窗格
+Show Toolbar	显示工具栏
+Show Sidebar	显示侧边栏
+Hide Sidebar	隐藏侧边栏
+Toggle Sidebar	切换侧边栏
+New	新建
+Create	创建
+Create New	新建
+Add	添加
+Open	打开
+Open File	打开文件
+Open Files	打开多个文件
+Open With	打开方式
+Open Folder	打开文件夹
+Open Containing Folder	打开所在文件夹
+Open File Location	打开文件所在位置
+Show in Folder	在文件夹中显示
+Show in Explorer	在资源管理器中显示
+Reveal in Explorer	在资源管理器中显示
+Reveal in File Explorer	在文件资源管理器中显示
+Reveal in Finder	在访达中显示
+Open Recent	打开最近使用项
+Recent	最近使用
+Recently Used	最近使用
+Recently Opened	最近打开
+Recent Files	最近使用的文件
+Recent Projects	最近使用的项目
+Clear Recent Files	清空最近文件列表
+Clear History	清空历史记录
+New File	新建文件
+New Folder	新建文件夹
+Create Folder	创建文件夹
+Choose Folder	选择文件夹
+Select Folder	选择文件夹
+Choose File	选择文件
+Choose Files	选择多个文件
+Select File	选择文件
+Select Files	选择多个文件
+Select All Files	选择所有文件
+Browse	浏览
+Browse Files	浏览文件
+Browse Folders	浏览文件夹
+File Name	文件名
+Filename	文件名
+File Type	文件类型
+Files of Type	文件类型
+Save as Type	保存类型
+File Format	文件格式
+File Size	文件大小
+File Path	文件路径
+Source File	源文件
+Source Folder	源文件夹
+Destination Folder	目标文件夹
+Output Folder	输出文件夹
+Output Path	输出路径
+Output File	输出文件
+Save Location	保存位置
+Location	位置
+Path	路径
+Folder	文件夹
+Folders	文件夹
+Directory	目录
+Parent Folder	上级文件夹
+All Files	所有文件
+Hidden Files	隐藏文件
+Show Hidden Files	显示隐藏文件
+Read Only	只读
+Read-only	只读
+New Document	新建文档
+Open Document	打开文档
+Document	文档
+Documents	文档
+Project	项目
+Projects	项目
+New Project	新建项目
+Create Project	创建项目
+Create New Project	创建新项目
+Open Project	打开项目
+Open Existing Project	打开现有项目
+Open Recent Project	打开最近的项目
+Save Project	保存项目
+Save Project As	项目另存为
+Close Project	关闭项目
+Delete Project	删除项目
+Rename Project	重命名项目
+Project Settings	项目设置
+Project Manager	项目管理器
+Project Name	项目名称
+Project Folder	项目文件夹
+Project Location	项目位置
+Blank Project	空白项目
+Empty Project	空项目
+Templates	模板
+Template	模板
+New from Template	从模板新建
+Save as Template	保存为模板
+Save	保存
+Save As	另存为
+Save All	全部保存
+Save a Copy	保存副本
+Save Copy	保存副本
+Save Changes	保存更改
+Save and Close	保存并关闭
+Save and Exit	保存并退出
+Save and Quit	保存并退出
+Don't Save	不保存
+Do Not Save	不保存
+Discard	放弃
+Discard Changes	放弃更改
+Unsaved Changes	未保存的更改
+Do you want to save changes	要保存更改吗
+You have unsaved changes	你有未保存的更改
+All changes saved	所有更改已保存
+Changes saved	更改已保存
+Saved	已保存
+Saving	正在保存
+Auto Save	自动保存
+Autosave	自动保存
+Auto-save	自动保存
+Backup	备份
+Back Up	备份
+Backups	备份
+Restore Backup	恢复备份
+Recover	恢复
+Recovery	恢复
+Recover Last Session	恢复上次会话
+Revert	还原
+Revert to Saved	恢复到上次保存状态
+Reload	重新加载
+Refresh	刷新
+Restart	重启
+Restart Now	立即重启
+Restart Later	稍后重启
+Restart Required	需要重启
+Restart to Apply	重启后生效
+Reset	重置
+Reset All	全部重置
+Reset to Default	恢复默认值
+Reset to Defaults	恢复默认设置
+Restore Defaults	恢复默认设置
+Restore Default Settings	恢复默认设置
+Load Defaults	加载默认设置
+Factory Reset	恢复出厂设置
+Import	导入
+Import File	导入文件
+Import Files	导入文件
+Import Folder	导入文件夹
+Import Settings	导入设置
+Export	导出
+Export As	导出为
+Export All	全部导出
+Export File	导出文件
+Export Selection	导出选中项
+Export Selected	导出选中项
+Export Settings	导出设置
+Quick Export	快速导出
+Batch Export	批量导出
+Load	加载
+Unload	卸载
+Append	追加
+Link	链接
+Unlink	取消关联
+Linked	已关联
+Embed	嵌入
+Attach	附加
+Detach	分离
+Replace	替换
+Overwrite	覆盖
+Overwrite All	全部覆盖
+Keep Both	两者都保留
+File Already Exists	文件已存在
+File Not Found	找不到文件
+Missing Files	缺失的文件
+Print	打印
+Print Preview	打印预览
+Page Setup	页面设置
+Print Settings	打印设置
+Page	页面
+Pages	页面
+Copy Path	复制路径
+Copy as Path	复制为路径
+Copy Link	复制链接
+Share	分享
+Send	发送
+Send To	发送到
+Publish	发布
+Upload	上传
+Download	下载
+Downloads	下载
+Upload Files	上传文件
+Download All	全部下载
+Close	关闭
+Close All	全部关闭
+Close Window	关闭窗口
+Exit	退出
+Quit	退出
+Undo	撤销
+Redo	重做
+Repeat	重复
+History	历史记录
+Undo History	撤销历史
+Cut	剪切
+Copy	复制
+Paste	粘贴
+Paste Special	选择性粘贴
+Paste in Place	原位粘贴
+Paste as Plain Text	粘贴为纯文本
+Copy All	全部复制
+Copy to Clipboard	复制到剪贴板
+Copied	已复制
+Copied to Clipboard	已复制到剪贴板
+Clipboard	剪贴板
+Duplicate	复制副本
+Duplicate Selected	复制选中项
+Clone	克隆
+Rename	重命名
+Move	移动
+Move To	移动到
+Move Up	上移
+Move Down	下移
+Move to Top	移到顶部
+Move to Bottom	移到底部
+Copy To	复制到
+Delete	删除
+Remove	移除
+Remove All	全部移除
+Delete All	全部删除
+Delete Selected	删除所选项
+Delete Permanently	永久删除
+Move to Trash	移到回收站
+Trash	回收站
+Empty Trash	清空回收站
+Recycle Bin	回收站
+Clear	清除
+Clear All	全部清除
+Clear Selection	清除选择
+Clear Cache	清除缓存
+Select	选择
+Selection	选区
+Select All	全选
+Select None	取消全选
+Deselect	取消选择
+Deselect All	取消全选
+Invert Selection	反选
+Select Inverse	反选
+Selected	已选择
+Select More	扩大选择
+Select Less	缩小选择
+Search	搜索
+Search All	搜索全部
+Search Everywhere	全局搜索
+Search Results	搜索结果
+No Results	没有结果
+No Results Found	未找到结果
+No Matches Found	未找到匹配项
+No Items	没有项目
+No Data	暂无数据
+Empty	空
+Find	查找
+Find Next	查找下一个
+Find Previous	查找上一个
+Find All	查找全部
+Find and Replace	查找和替换
+Replace All	全部替换
+Replace With	替换为
+Match Case	区分大小写
+Case Sensitive	区分大小写
+Whole Word	全字匹配
+Regular Expression	正则表达式
+Go To	转到
+Go Back	返回
+Go Forward	前进
+Back	返回
+Forward	前进
+Next	下一步
+Previous	上一步
+First	第一个
+Last	最后一个
+Up	向上
+Down	向下
+Left	左
+Right	右
+Top	顶部
+Bottom	底部
+Center	居中
+Middle	中间
+Horizontal	水平
+Vertical	垂直
+Sort	排序
+Sort By	排序方式
+Group By	分组依据
+Ascending	升序
+Descending	降序
+Filter	筛选
+Filters	筛选器
+Clear Filters	清除筛选条件
+Apply Filters	应用筛选条件
+List	列表
+Grid	网格
+Grid View	网格视图
+List View	列表视图
+Details	详细信息
+Icons	图标
+Thumbnails	缩略图
+Small Icons	小图标
+Large Icons	大图标
+Expand	展开
+Collapse	折叠
+Expand All	全部展开
+Collapse All	全部折叠
+Show	显示
+Hide	隐藏
+Show All	全部显示
+Hide All	全部隐藏
+Hide Selected	隐藏选中项
+Hide Unselected	隐藏未选中项
+Visible	可见
+Hidden	已隐藏
+Enable	启用
+Disable	禁用
+Enabled	已启用
+Disabled	已禁用
+Turn On	开启
+Turn Off	关闭
+On	开
+Off	关
+Yes	是
+No	否
+Yes to All	全部选是
+No to All	全部选否
+OK	确定
+Cancel	取消
+Cancel All	全部取消
+Confirm	确认
+Confirm Delete	确认删除
+Are you sure	确定吗
+This action cannot be undone	此操作无法撤销
+Proceed	继续
+Continue	继续
+Apply	应用
+Apply All	全部应用
+Apply Changes	应用更改
+Apply and Close	应用并关闭
+Apply to All	应用于全部
+Done	完成
+Finish	完成
+Complete	已完成
+Completed	已完成
+Accept	接受
+Decline	拒绝
+Allow	允许
+Deny	拒绝
+Allow All	全部允许
+Reject All	全部拒绝
+Accept All	全部接受
+Agree	同意
+I Agree	我同意
+I Accept	我接受
+Got It	知道了
+Understood	明白了
+Dismiss	关闭提示
+Not Now	暂不
+Maybe Later	以后再说
+Remind Me Later	稍后提醒我
+Don't Show Again	不再显示
+Do Not Show Again	不再显示
+Don't show this again	不再显示此提示
+Do not show this again	不再显示此提示
+Don't ask again	不再询问
+Do not ask again	不再询问
+Remember my choice	记住我的选择
+Try Again	重试
+Retry	重试
+Retry All	全部重试
+Skip	跳过
+Skip All	全部跳过
+Ignore	忽略
+Ignore All	全部忽略
+Abort	中止
+Stop	停止
+Pause	暂停
+Resume	继续
+Run	运行
+Run as Administrator	以管理员身份运行
+Launch	启动
+Launch at Startup	开机启动
+Open at Login	登录时打开
+Lock	锁定
+Unlock	解锁
+Locked	已锁定
+Unlocked	已解锁
+All	全部
+None	无
+Both	两者
+Other	其他
+Others	其他
+Any	任意
+Auto	自动
+Automatic	自动
+Manual	手动
+Custom	自定义
+Customize	自定义
+Default	默认
+Default Settings	默认设置
+Set as Default	设为默认
+Use Default	使用默认值
+Recommended	推荐
+Required	必填
+Optional	可选
+Unlimited	无限制
+Settings	设置
+Preferences	偏好设置
+User Preferences	用户偏好设置
+Options	选项
+More Settings	更多设置
+General	常规
+General Settings	常规设置
+Basic	基础
+Advanced	高级
+Advanced Settings	高级设置
+Advanced Options	高级选项
+System	系统
+System Settings	系统设置
+Interface	界面
+User Interface	用户界面
+Appearance	外观
+Personalization	个性化
+Theme	主题
+Themes	主题
+Dark	深色
+Light	浅色
+Dark Mode	深色模式
+Light Mode	浅色模式
+System Default	系统默认
+Follow System	跟随系统
+Language	语言
+Languages	语言
+Display Language	显示语言
+Select Language	选择语言
+Change Language	更改语言
+English	英语
+Chinese	中文
+Simplified Chinese	简体中文
+Traditional Chinese	繁体中文
+Japanese	日语
+Korean	韩语
+Region	地区
+Time Zone	时区
+Date and Time	日期和时间
+Accessibility	辅助功能
+Input	输入
+Output	输出
+Keyboard	键盘
+Mouse	鼠标
+Keyboard Shortcuts	键盘快捷键
+Shortcuts	快捷键
+Shortcut	快捷键
+Hotkeys	热键
+Keymap	键位映射
+Key Bindings	按键绑定
+Bindings	绑定
+Mouse Wheel	鼠标滚轮
+Left Click	左键单击
+Right Click	右键单击
+Double Click	双击
+Drag and Drop	拖放
+Drag and drop files here	将文件拖放到这里
+Drag files here	将文件拖到这里
+Notifications	通知
+Notification	通知
+Do Not Disturb	免打扰
+Startup	启动
+Startup Settings	启动设置
+Performance	性能
+Memory	内存
+Storage	存储
+Disk Space	磁盘空间
+Free Space	可用空间
+Cache	缓存
+Hardware Acceleration	硬件加速
+Use Hardware Acceleration	使用硬件加速
+Battery	电池
+Power	电源
+Power Saving	省电
+Sleep	睡眠
+Shut Down	关机
+Display	显示
+Display Settings	显示设置
+Screen	屏幕
+Monitor	显示器
+Primary Monitor	主显示器
+Screen Resolution	屏幕分辨率
+Resolution	分辨率
+Refresh Rate	刷新率
+Brightness	亮度
+Contrast	对比度
+Scaling	缩放
+Display Scale	显示缩放
+UI Scale	界面缩放
+Info	信息
+Information	信息
+Properties	属性
+Attributes	属性
+Metadata	元数据
+Name	名称
+Title	标题
+Type	类型
+Category	类别
+Categories	类别
+Size	大小
+Length	长度
+Description	描述
+Value	值
+Key	键
+Label	标签
+Tags	标签
+Tag	标签
+Note	备注
+Notes	备注
+Comment	评论
+Comments	评论
+Author	作者
+Owner	所有者
+Date	日期
+Time	时间
+Created	创建时间
+Created By	创建者
+Modified	修改时间
+Date Modified	修改日期
+Date Created	创建日期
+Last Modified	上次修改时间
+Last Updated	上次更新时间
+Today	今天
+Yesterday	昨天
+Status	状态
+Ready	就绪
+Idle	空闲
+Active	活跃
+Inactive	未激活
+Available	可用
+Unavailable	不可用
+Not Available	不可用
+In Progress	进行中
+Pending	待处理
+Waiting	等待中
+Queued	已排队
+Running	运行中
+Stopped	已停止
+Paused	已暂停
+Canceled	已取消
+Cancelled	已取消
+Loading	正在加载
+Please Wait	请稍候
+Please try again later	请稍后重试
+Processing	正在处理
+Initializing	正在初始化
+Preparing	正在准备
+Uploading	正在上传
+Downloading	正在下载
+Installing	正在安装
+Updating	正在更新
+Connecting	正在连接
+Syncing	正在同步
+Success	成功
+Successful	成功
+Failed	失败
+Error	错误
+Errors	错误
+Warning	警告
+Warnings	警告
+Attention	注意
+Notice	提示
+An error occurred	发生错误
+Something went wrong	出错了
+Unknown Error	未知错误
+Access Denied	访问被拒绝
+Permission Denied	权限不足
+Not Found	未找到
+Not Supported	不支持
+Unsupported Format	不支持的格式
+Invalid File	无效文件
+Out of Memory	内存不足
+Not enough disk space	磁盘空间不足
+Show Details	显示详细信息
+Hide Details	隐藏详细信息
+View Details	查看详情
+View All	查看全部
+See All	查看全部
+See More	查看更多
+Read More	阅读更多
+Learn More	了解更多
+More Info	更多信息
+More Information	更多信息
+About	关于
+Version	版本
+Current Version	当前版本
+Latest Version	最新版本
+What's New	更新内容
+Release Notes	发行说明
+Changelog	更新日志
+Updates	更新
+Update	更新
+Check for Updates	检查更新
+Check for Update	检查更新
+Update Available	有可用更新
+New Version Available	有新版本可用
+Up to Date	已是最新版本
+Update Now	立即更新
+Update All	全部更新
+Automatic Updates	自动更新
+Install	安装
+Install Now	立即安装
+Installed	已安装
+Not Installed	未安装
+Uninstall	卸载
+Reinstall	重新安装
+Repair	修复
+Modify	修改
+Setup	设置
+Setup Wizard	安装向导
+Installation	安装
+Installation Complete	安装完成
+Install Location	安装位置
+Create a desktop shortcut	创建桌面快捷方式
+License	许可证
+License Agreement	许可协议
+License Key	许可密钥
+Activate	激活
+Deactivate	停用
+Trial	试用
+Free Trial	免费试用
+Start Free Trial	开始免费试用
+Free	免费
+Upgrade	升级
+Upgrade Now	立即升级
+Purchase	购买
+Buy Now	立即购买
+Subscribe	订阅
+Subscription	订阅
+Manage Subscription	管理订阅
+Unsubscribe	取消订阅
+Pricing	价格
+Billing	账单
+Payment	支付
+Plan	方案
+Plans	套餐
+Credits	点数
+Account	账户
+My Account	我的账户
+Account Settings	账户设置
+Profile	个人资料
+Edit Profile	编辑个人资料
+User	用户
+Users	用户
+Username	用户名
+User Name	用户名
+Display Name	显示名称
+Full Name	姓名
+First Name	名
+Last Name	姓
+Email	电子邮箱
+Email Address	电子邮箱地址
+Phone Number	手机号
+Password	密码
+Confirm Password	确认密码
+Current Password	当前密码
+New Password	新密码
+Change Password	修改密码
+Show Password	显示密码
+Hide Password	隐藏密码
+Forgot Password	忘记密码
+Forgot your password	忘记密码
+Reset Password	重置密码
+Remember Me	记住我
+Keep me signed in	保持登录
+Sign In	登录
+Sign Out	退出登录
+Log In	登录
+Log Out	退出登录
+Login	登录
+Logout	退出登录
+Sign Up	注册
+Register	注册
+Create Account	创建账户
+Create an Account	创建账户
+Switch Account	切换账户
+Delete Account	删除账户
+Continue as Guest	以访客身份继续
+Guest	访客
+Verification Code	验证码
+Send Code	发送验证码
+Resend Code	重新发送验证码
+Verify	验证
+Two-Factor Authentication	双重验证
+Privacy	隐私
+Security	安全
+Privacy and Security	隐私与安全
+Permissions	权限
+Privacy Policy	隐私政策
+Terms of Service	服务条款
+Terms and Conditions	条款与条件
+Network	网络
+Network Settings	网络设置
+Internet	网络
+Connection	连接
+Connections	连接
+Connect	连接
+Disconnect	断开连接
+Reconnect	重新连接
+Connected	已连接
+Disconnected	已断开连接
+Online	在线
+Offline	离线
+Offline Mode	离线模式
+Network Error	网络错误
+Connection Failed	连接失败
+Connection Lost	连接已断开
+Connection Timed Out	连接超时
+Check your internet connection	请检查网络连接
+No Internet Connection	未连接到网络
+Server	服务器
+Server Address	服务器地址
+Port	端口
+Proxy	代理
+Proxy Settings	代理设置
+Timeout	超时
+Test Connection	测试连接
+Local	本地
+Remote	远程
+Cloud	云端
+Sync	同步
+Sync Now	立即同步
+Cloud Sync	云同步
+Support	支持
+Help Center	帮助中心
+Contact Us	联系我们
+Contact Support	联系客服
+Feedback	反馈
+Send Feedback	发送反馈
+Report a Bug	报告问题
+Documentation	文档
+User Manual	用户手册
+Guide	指南
+Tutorial	教程
+Tutorials	教程
+Examples	示例
+Sample	示例
+Samples	样本
+FAQ	常见问题
+Community	社区
+Forum	论坛
+Website	网站
+Official Website	官方网站
+Store	商店
+Marketplace	市场
+Extensions	扩展
+Extension	扩展
+Plugins	插件
+Plugin	插件
+Add-ons	插件
+Manage Extensions	管理扩展
+Plugin Manager	插件管理器
+Favorites	收藏夹
+Add to Favorites	添加到收藏夹
+Remove from Favorites	从收藏夹中移除
+Bookmarks	书签
+Bookmarks Bar	书签栏
+Bookmark this tab	为此标签页添加书签
+Download Manager	下载管理器
+Messages	消息
+Message	消息
+Inbox	收件箱
+New Message	新消息
+Reply	回复
+Reply All	全部回复
+Compose	写信
+Mark as Read	标为已读
+Mark All as Read	全部标为已读
+Chat	聊天
+New Chat	新建对话
+Send Message	发送消息
+Type a message	输入消息
+Translate	翻译
+Translate to Chinese	翻译成中文
+Translation	翻译
+Source Language	源语言
+Target Language	目标语言
+Detect Language	检测语言
+Original	原文
+Copy Text	复制文本
+Game	游戏
+Games	游戏
+Play	开始游戏
+Play Now	立即游玩
+Start Game	开始游戏
+Start New Game	开始新游戏
+Start a New Game	开始新游戏
+New Game	新游戏
+New Game Plus	新游戏+
+New Game+	新游戏+
+Continue Game	继续游戏
+Continue Playing	继续游戏
+Resume Game	继续游戏
+Load Game	载入游戏
+Save Game	保存游戏
+Save & Quit	保存并退出
+Save & Exit	保存并退出
+Quick Save	快速保存
+Quicksave	快速保存
+Quick Load	快速读档
+Quickload	快速读档
+Load Last Save	读取最近存档
+Save Slot	存档栏位
+Save Slots	存档栏位
+Save Data	存档数据
+Delete Save	删除存档
+Empty Slot	空栏位
+Checkpoint	检查点
+Last Checkpoint	上一个检查点
+Restart from Checkpoint	从检查点重新开始
+Restart Level	重新开始关卡
+Restart Game	重新开始游戏
+Pause Game	暂停游戏
+Game Paused	游戏已暂停
+Paused Game	游戏已暂停
+Pause Menu	暂停菜单
+Return to Game	返回游戏
+Back to Game	返回游戏
+Back to Main Menu	返回主菜单
+Return to Main Menu	返回主菜单
+Return to Title	返回标题画面
+Return to Title Screen	返回标题画面
+Title Screen	标题画面
+Exit Game	退出游戏
+Quit Game	退出游戏
+Quit to Desktop	退出到桌面
+Exit to Desktop	退出到桌面
+Quit to Main Menu	退出到主菜单
+Exit to Main Menu	退出到主菜单
+Are you sure you want to quit	确定要退出吗
+Are you sure you want to exit	确定要退出吗
+Press any key	按任意键
+Press any key to start	按任意键开始
+Press any key to continue	按任意键继续
+Press any button	按任意按钮
+Press any button to start	按任意按钮开始
+Press any button to continue	按任意按钮继续
+Press Enter to start	按回车键开始
+Press Enter to continue	按回车键继续
+Click to Start	点击开始
+Click to Continue	点击继续
+Skip Intro	跳过片头
+Skip Tutorial	跳过教程
+Replay	重播
+Play Again	再玩一次
+Next Level	下一关
+Previous Level	上一关
+Level Select	选择关卡
+Select Level	选择关卡
+Chapter Select	选择章节
+Select Chapter	选择章节
+Chapter	章节
+Story	剧情
+Story Mode	剧情模式
+Campaign	战役
+Single Player	单人游戏
+Singleplayer	单人游戏
+Single-player	单人游戏
+Multiplayer	多人游戏
+Multi Player	多人游戏
+Co-op	合作模式
+Local Co-op	本地合作
+Online Co-op	在线合作
+Online Play	在线游戏
+Local Play	本地游戏
+Split Screen	分屏
+Quick Play	快速游戏
+Quick Match	快速匹配
+Ranked	排位赛
+Ranked Match	排位赛
+Casual	休闲
+Custom Game	自定义游戏
+Practice	练习
+Training	训练
+Survival	生存
+Survival Mode	生存模式
+Creative Mode	创造模式
+Sandbox	沙盒
+Arcade	街机模式
+Adventure	冒险
+Challenges	挑战
+Challenge	挑战
+Daily Challenge	每日挑战
+Game Mode	游戏模式
+Select Mode	选择模式
+Difficulty	难度
+Difficulty Level	难度等级
+Game Difficulty	游戏难度
+Select Difficulty	选择难度
+Very Easy	非常简单
+Easy	简单
+Normal	普通
+Medium	中等
+Hard	困难
+Very Hard	非常困难
+Expert	专家
+Hardcore	硬核
+Nightmare	噩梦
+Beginner	新手
+Intermediate	中级
+Veteran	老手
+Game Settings	游戏设置
+Gameplay	玩法
+Gameplay Settings	玩法设置
+Controls	操作
+Control Settings	操作设置
+Controller	控制器
+Gamepad	手柄
+Controller Settings	手柄设置
+Keyboard and Mouse	键鼠
+Mouse and Keyboard	键鼠
+Keybinds	按键绑定
+Mouse Sensitivity	鼠标灵敏度
+Sensitivity	灵敏度
+Aim Sensitivity	瞄准灵敏度
+Invert Y Axis	反转纵轴
+Invert Y-Axis	反转纵轴
+Invert X Axis	反转横轴
+Vibration	振动
+Aim Assist	辅助瞄准
+Camera Sensitivity	镜头灵敏度
+Camera Shake	镜头抖动
+Graphics	图形
+Graphics Settings	图形设置
+Video Settings	视频设置
+Screen Mode	显示模式
+Display Mode	显示模式
+Window Mode	窗口模式
+Windowed	窗口化
+Borderless	无边框
+Borderless Window	无边框窗口
+Borderless Windowed	无边框窗口
+Borderless Fullscreen	无边框全屏
+Fullscreen Windowed	全屏窗口
+Exclusive Fullscreen	独占全屏
+Aspect Ratio	宽高比
+Field of View	视野
+FOV	视野
+VSync	垂直同步
+V-Sync	垂直同步
+Vertical Sync	垂直同步
+Frame Rate	帧率
+Frame Rate Limit	帧率上限
+Max FPS	最高帧率
+FPS Limit	帧率上限
+Show FPS	显示帧率
+FPS Counter	帧率计数器
+Render Scale	渲染比例
+Render Resolution	渲染分辨率
+Resolution Scale	分辨率比例
+Dynamic Resolution	动态分辨率
+Graphics Quality	图形质量
+Overall Quality	整体质量
+Quality Preset	质量预设
+Graphics Preset	图形预设
+Texture Quality	纹理质量
+Shadow Quality	阴影质量
+Effects Quality	特效质量
+Effect Quality	特效质量
+Reflection Quality	反射质量
+View Distance	视距
+Draw Distance	绘制距离
+Anti-Aliasing	抗锯齿
+Anti Aliasing	抗锯齿
+Antialiasing	抗锯齿
+Anisotropic Filtering	各向异性过滤
+Texture Filtering	纹理过滤
+Ambient Occlusion	环境光遮蔽
+Ray Tracing	光线追踪
+Global Illumination	全局光照
+Post Processing	后期处理
+Post-Processing	后期处理
+Motion Blur	运动模糊
+Depth of Field	景深
+Bloom	辉光
+Lens Flare	镜头光晕
+Film Grain	胶片颗粒
+Chromatic Aberration	色差
+Screen Space Reflections	屏幕空间反射
+Reflections	反射
+Shadows	阴影
+Particles	粒子
+Very Low	非常低
+Low	低
+High	高
+Very High	非常高
+Ultra	极高
+Extreme	极致
+Minimum	最小值
+Maximum	最大值
+Balanced	均衡
+Best Performance	最佳性能
+Best Quality	最佳质量
+Audio	音频
+Sound	声音
+Audio Settings	音频设置
+Sound Settings	声音设置
+Master Volume	主音量
+Music	音乐
+Music Volume	音乐音量
+Sound Effects	音效
+Sound Effects Volume	音效音量
+SFX Volume	音效音量
+Effects Volume	音效音量
+Voice Volume	语音音量
+Dialogue Volume	对话音量
+Ambient Volume	环境音量
+Voice Chat	语音聊天
+Voice Chat Volume	语音聊天音量
+Push to Talk	按键说话
+Open Mic	自由麦
+Microphone	麦克风
+Microphone Volume	麦克风音量
+Output Device	输出设备
+Input Device	输入设备
+Mute	静音
+Unmute	取消静音
+Mute All	全部静音
+Mute in Background	后台静音
+Subtitles	字幕
+Show Subtitles	显示字幕
+Subtitle Size	字幕大小
+Subtitle Language	字幕语言
+Text Language	文本语言
+Voice Language	语音语言
+Text Size	文本大小
+HUD	游戏界面
+Show HUD	显示游戏界面
+Crosshair	准星
+Color Blind Mode	色盲模式
+Lobby	大厅
+Create Lobby	创建大厅
+Join Lobby	加入大厅
+Leave Lobby	离开大厅
+Create Room	创建房间
+Join Room	加入房间
+Leave Room	离开房间
+Room Name	房间名
+Room Code	房间代码
+Host Game	创建游戏
+Join Game	加入游戏
+Leave Game	离开游戏
+Find Game	查找游戏
+Find Match	查找对局
+Matchmaking	匹配中
+Start Match	开始对局
+Leave Match	离开对局
+Join	加入
+Leave	离开
+Invite	邀请
+Invite Friends	邀请好友
+Friends	好友
+Friends List	好友列表
+Add Friend	添加好友
+Remove Friend	删除好友
+Friend Request	好友请求
+Team	队伍
+Party	小队
+Leave Party	离开小队
+Ready Up	准备
+Not Ready	未准备
+Waiting for Players	正在等待玩家
+Players	玩家
+Player	玩家
+Player Name	玩家名称
+Spectate	观战
+Server Browser	服务器列表
+Select Server	选择服务器
+Join Server	加入服务器
+Ping	延迟
+Leaderboards	排行榜
+Leaderboard	排行榜
+Achievements	成就
+Achievement Unlocked	已解锁成就
+Statistics	统计
+Stats	属性
+Score	得分
+High Score	最高分
+Rank	排名
+Level	等级
+Experience	经验值
+Level Up	升级
+Game Over	游戏结束
+Victory	胜利
+Defeat	失败
+You Win	你赢了
+You Lose	你输了
+Mission Complete	任务完成
+Mission Failed	任务失败
+Respawn	重生
+Revive	复活
+Reward	奖励
+Rewards	奖励
+Claim	领取
+Claim All	全部领取
+Claim Reward	领取奖励
+Daily	每日
+Weekly	每周
+Daily Rewards	每日奖励
+Events	活动
+Season	赛季
+Battle Pass	战斗通行证
+DLC	下载内容
+Downloadable Content	下载内容
+Extras	额外内容
+Mods	模组
+Mod Manager	模组管理器
+Workshop	创意工坊
+Photo Mode	拍照模式
+Gallery	图库
+Language Settings	语言设置
+Character	角色
+Characters	角色
+Select Character	选择角色
+Character Select	选择角色
+Create Character	创建角色
+Character Creation	角色创建
+Customization	自定义
+Class	职业
+Skills	技能
+Abilities	能力
+Skill Tree	技能树
+Skill Points	技能点
+Inventory	物品栏
+Backpack	背包
+Equipment	装备
+Items	物品
+Item	物品
+Weapon	武器
+Weapons	武器
+Armor	护甲
+Accessories	饰品
+Health	生命值
+Stamina	体力
+Mana	法力值
+Energy	能量
+Damage	伤害
+Defense	防御
+Strength	强度
+Agility	敏捷
+Intelligence	智力
+Critical Chance	暴击率
+Critical Damage	暴击伤害
+Attack Speed	攻击速度
+Movement Speed	移动速度
+Range	范围
+Cooldown	冷却时间
+Durability	耐久度
+Ammo	弹药
+Rarity	稀有度
+Common	普通
+Uncommon	优良
+Rare	稀有
+Epic	史诗
+Legendary	传说
+Equip	装备
+Unequip	卸下
+Equipped	已装备
+Use	使用
+Drop	丢弃
+Drop All	全部丢弃
+Pick Up	拾取
+Take	拿取
+Take All	全部拿取
+Inspect	检视
+Interact	互动
+Craft	制作
+Crafting	制作
+Recipes	配方
+Resources	资源
+Consumables	消耗品
+Shop	商店
+Buy	购买
+Sell	出售
+Sell All	全部出售
+Trade	交易
+Price	价格
+Cost	费用
+Total	总计
+Quantity	数量
+Amount	数量
+Currency	货币
+Gold	金币
+Owned	已拥有
+Sold Out	已售罄
+Map	地图
+World Map	世界地图
+Mini Map	小地图
+Minimap	小地图
+Fast Travel	快速旅行
+Waypoint	路标
+Set Waypoint	设置路标
+Quest	任务
+Quests	任务
+Quest Log	任务日志
+Main Quest	主线任务
+Side Quests	支线任务
+Missions	任务
+Objectives	目标
+Objective	目标
+Journal	日志
+Track Quest	追踪任务
+Move Forward	前进
+Move Backward	后退
+Move Left	左移
+Move Right	右移
+Walk	行走
+Sprint	冲刺
+Jump	跳跃
+Crouch	蹲下
+Dodge	闪避
+Roll	翻滚
+Attack	攻击
+Heavy Attack	重攻击
+Melee	近战
+Aim	瞄准
+Fire	开火
+Switch Weapon	切换武器
+Next Weapon	下一把武器
+Previous Weapon	上一把武器
+Use Item	使用物品
+Use Skill	使用技能
+End Turn	结束回合
+Skip Turn	跳过回合
+Skip Cutscene	跳过过场动画
+Design	设计
+Graphic Design	平面设计
+Editor	编辑器
+Designer	设计师
+Design Mode	设计模式
+Preview	预览
+Live Preview	实时预览
+Preview Mode	预览模式
+Canvas	画布
+Canvas Size	画布大小
+Resize Canvas	调整画布大小
+Fit Canvas	适合画布
+Artboard	画板
+Artboards	画板
+New Artboard	新建画板
+Page Size	页面大小
+Orientation	方向
+Portrait	纵向
+Landscape	横向
+Units	单位
+Pixels	像素
+Points	点
+Inches	英寸
+Millimeters	毫米
+Centimeters	厘米
+Width	宽度
+Height	高度
+Depth	深度
+Dimensions	尺寸
+Position	位置
+Coordinates	坐标
+Rotation	旋转
+Scale	缩放
+Uniform Scale	等比缩放
+Offset	偏移
+Angle	角度
+Radius	半径
+Diameter	直径
+Distance	距离
+Spacing	间距
+Margin	外边距
+Margins	边距
+Padding	内边距
+Gap	间隙
+Alignment	对齐方式
+Align	对齐
+Align Left	左对齐
+Align Right	右对齐
+Align Center	居中对齐
+Align Top	顶端对齐
+Align Bottom	底端对齐
+Align Middle	垂直居中
+Align Horizontal Centers	水平居中
+Align Vertical Centers	垂直居中
+Distribute	分布
+Distribute Horizontally	水平分布
+Distribute Vertically	垂直分布
+Arrange	排列
+Bring to Front	置于顶层
+Bring Forward	上移一层
+Send Backward	下移一层
+Send to Back	置于底层
+Transform	变换
+Free Transform	自由变换
+Transform Again	再次变换
+Resize	调整大小
+Resize Image	调整图像大小
+Image Size	图像大小
+Fit	适应
+Fit to Screen	适合屏幕
+Fit on Screen	适合屏幕
+Fit to Window	适合窗口
+Fit to View	适合视图
+Fit Selection	适合选区
+Actual Size	实际大小
+Actual Pixels	实际像素
+Zoom	缩放
+Zoom In	放大
+Zoom Out	缩小
+Zoom to Fit	缩放至适合
+Zoom to Selection	缩放至选区
+Reset Zoom	重置缩放
+Reset View	重置视图
+Navigator	导航器
+Pan	平移
+Rotate	旋转
+Rotate Left	向左旋转
+Rotate Right	向右旋转
+Rotate View	旋转视图
+Rotate Canvas	旋转画布
+Flip	翻转
+Flip Horizontal	水平翻转
+Flip Vertical	垂直翻转
+Flip Horizontally	水平翻转
+Flip Vertically	垂直翻转
+Skew	斜切
+Distort	扭曲
+Warp	变形
+Crop	裁剪
+Crop Image	裁剪图像
+Crop to Selection	裁剪至选区
+Constrain Proportions	约束比例
+Lock Aspect Ratio	锁定宽高比
+Maintain Aspect Ratio	保持宽高比
+Snap	吸附
+Snapping	吸附
+Snap To	吸附到
+Snap to Grid	吸附到网格
+Snap to Guides	吸附到参考线
+Guides	参考线
+Show Guides	显示参考线
+Hide Guides	隐藏参考线
+Lock Guides	锁定参考线
+Clear Guides	清除参考线
+Smart Guides	智能参考线
+New Guide	新建参考线
+Rulers	标尺
+Show Rulers	显示标尺
+Show Grid	显示网格
+Grid Size	网格大小
+Grid Spacing	网格间距
+Outline	轮廓
+Bounding Box	边界框
+Group	编组
+Groups	组
+Group Selection	将选中项编组
+Ungroup	取消编组
+New Group	新建组
+Layer	图层
+Layers	图层
+New Layer	新建图层
+Add Layer	添加图层
+Delete Layer	删除图层
+Duplicate Layer	复制图层
+Rename Layer	重命名图层
+Lock Layer	锁定图层
+Unlock Layer	解锁图层
+Hide Layer	隐藏图层
+Show Layer	显示图层
+Layer Properties	图层属性
+Layer Style	图层样式
+Layer Styles	图层样式
+Layer Effects	图层效果
+Layer Mask	图层蒙版
+Layer Group	图层组
+Add Layer Mask	添加图层蒙版
+Apply Layer Mask	应用图层蒙版
+Delete Layer Mask	删除图层蒙版
+Clipping Mask	剪贴蒙版
+Create Clipping Mask	创建剪贴蒙版
+Release Clipping Mask	释放剪贴蒙版
+Adjustment Layer	调整图层
+New Adjustment Layer	新建调整图层
+Merge	合并
+Merge Layers	合并图层
+Merge Down	向下合并
+Merge Visible	合并可见图层
+Flatten	拼合
+Flatten Image	拼合图像
+Rasterize	栅格化
+Rasterize Layer	栅格化图层
+Smart Object	智能对象
+Smart Objects	智能对象
+Convert to Smart Object	转换为智能对象
+Edit Contents	编辑内容
+Replace Contents	替换内容
+Object	对象
+Objects	对象
+Shape	形状
+Shapes	形状
+Rectangle	矩形
+Rounded Rectangle	圆角矩形
+Square	正方形
+Ellipse	椭圆
+Circle	圆形
+Polygon	多边形
+Triangle	三角形
+Star	星形
+Line	直线
+Arrow	箭头
+Corner Radius	圆角半径
+Corners	角点
+Vector	矢量
+Vector Mask	矢量蒙版
+Paths	路径
+Anchor Point	锚点
+Handle	控制柄
+Handles	控制柄
+Stroke	描边
+Stroke Width	描边宽度
+Outline Stroke	描边轮廓化
+Fill	填充
+Fill Color	填充颜色
+Stroke Color	描边颜色
+Opacity	不透明度
+Fill Opacity	填充不透明度
+Transparency	透明度
+Transparent	透明
+Transparent Background	透明背景
+Background	背景
+Foreground	前景
+Background Color	背景色
+Foreground Color	前景色
+Background Removal	背景移除
+Remove Background	移除背景
+Select Subject	选择主体
+Select and Mask	选择并遮住
+Mask	蒙版
+Masks	蒙版
+Add Mask	添加蒙版
+Remove Mask	移除蒙版
+Invert Mask	反转蒙版
+Feather	羽化
+Smooth	平滑
+Refine Edge	调整边缘
+Color Range	色彩范围
+Expand Selection	扩展选区
+Contract Selection	收缩选区
+Save Selection	保存选区
+Load Selection	载入选区
+Image	图像
+Images	图像
+Picture	图片
+Photo	照片
+Photos	照片
+Open Image	打开图像
+New Image	新建图像
+Save Image	保存图像
+Save Image As	图像另存为
+Copy Image	复制图像
+Replace Image	替换图像
+Export Image	导出图像
+Image Format	图像格式
+Image Settings	图像设置
+Image Resolution	图像分辨率
+Screenshot	屏幕截图
+Take Screenshot	截屏
+Picture Settings	图像设置
+Adjust	调整
+Adjustment	调整
+Adjustments	调整
+Effects	效果
+Effect	效果
+Style	样式
+Styles	样式
+Preset	预设
+Presets	预设
+Save Preset	保存预设
+New Preset	新建预设
+Load Preset	载入预设
+Apply Preset	应用预设
+Reset Settings	重置设置
+Blend	混合
+Blend Mode	混合模式
+Blending Mode	混合模式
+Blending Options	混合选项
+Multiply	正片叠底
+Overlay	叠加
+Soft Light	柔光
+Hard Light	强光
+Darken	变暗
+Lighten	变亮
+Color Burn	颜色加深
+Color Dodge	颜色减淡
+Difference	差值
+Exclusion	排除
+Luminosity	明度
+Color	颜色
+Colors	颜色
+Color Picker	拾色器
+Pick Color	拾取颜色
+Color Palette	调色板
+Palette	调色板
+Swatches	色板
+Color Wheel	色轮
+Color Space	色彩空间
+Color Mode	颜色模式
+Color Management	色彩管理
+Color Settings	颜色设置
+Color Profile	色彩配置文件
+Color Balance	色彩平衡
+Color Correction	色彩校正
+Color Grading	调色
+Color Temperature	色温
+White Balance	白平衡
+Auto White Balance	自动白平衡
+Temperature	色温
+Tint	色调
+Hue	色相
+Saturation	饱和度
+Hue/Saturation	色相/饱和度
+Vibrance	自然饱和度
+Lightness	明度
+Highlights	高光
+Midtones	中间调
+Whites	白色
+Blacks	黑色
+Exposure	曝光
+Levels	色阶
+Curves	曲线
+Gamma	伽马
+Histogram	直方图
+Clarity	清晰度
+Sharpness	锐度
+Sharpen	锐化
+Blur	模糊
+Gaussian Blur	高斯模糊
+Lens Blur	镜头模糊
+Radial Blur	径向模糊
+Noise	噪点
+Add Noise	添加杂色
+Reduce Noise	减少杂色
+Noise Reduction	降噪
+Denoise	降噪
+Invert	反相
+Desaturate	去色
+Threshold	阈值
+Grayscale	灰度
+Black and White	黑白
+Black & White	黑白
+Black	黑色
+White	白色
+Red	红色
+Green	绿色
+Blue	蓝色
+Yellow	黄色
+Cyan	青色
+Magenta	洋红色
+Orange	橙色
+Purple	紫色
+Pink	粉色
+Gray	灰色
+Grey	灰色
+Channels	通道
+Channel	通道
+Alpha	透明度
+Alpha Channel	透明通道
+Gradient	渐变
+Gradients	渐变
+Linear Gradient	线性渐变
+Radial Gradient	径向渐变
+Pattern	图案
+Patterns	图案
+Solid Color	纯色
+Shadow	阴影
+Drop Shadow	投影
+Inner Shadow	内阴影
+Outer Glow	外发光
+Inner Glow	内发光
+Glow	发光
+Color Overlay	颜色叠加
+Gradient Overlay	渐变叠加
+Brush	画笔
+Brushes	画笔
+Brush Settings	画笔设置
+Brush Size	画笔大小
+Hardness	硬度
+Flow	流量
+Pressure	压力
+Pen Pressure	笔压
+Smoothing	平滑
+Drawing	绘图
+Draw	绘制
+Paint	绘制
+Erase	擦除
+Eraser	橡皮擦
+Pencil	铅笔
+Pen	钢笔
+Eyedropper	吸管
+Lasso	套索
+Magic Wand	魔棒
+Selection Tool	选择工具
+Direct Selection Tool	直接选择工具
+Move Tool	移动工具
+Hand Tool	抓手工具
+Zoom Tool	缩放工具
+Crop Tool	裁剪工具
+Pen Tool	钢笔工具
+Brush Tool	画笔工具
+Eraser Tool	橡皮擦工具
+Eyedropper Tool	吸管工具
+Magic Wand Tool	魔棒工具
+Lasso Tool	套索工具
+Quick Selection Tool	快速选择工具
+Rectangular Marquee Tool	矩形选框工具
+Clone Stamp Tool	仿制图章工具
+Healing Brush Tool	修复画笔工具
+Gradient Tool	渐变工具
+Paint Bucket Tool	油漆桶工具
+Text Tool	文本工具
+Type Tool	文字工具
+Rectangle Tool	矩形工具
+Ellipse Tool	椭圆工具
+Line Tool	直线工具
+Text	文本
+Add Text	添加文本
+Edit Text	编辑文本
+Text Color	文本颜色
+Text Style	文本样式
+Text Alignment	文本对齐
+Typography	排版
+Font	字体
+Fonts	字体
+Font Family	字体系列
+Font Size	字号
+Font Style	字形
+Font Weight	字重
+Regular	常规
+Bold	粗体
+Italic	斜体
+Underline	下划线
+Strikethrough	删除线
+Uppercase	大写
+Lowercase	小写
+Paragraph	段落
+Line Height	行高
+Line Spacing	行距
+Letter Spacing	字间距
+Kerning	字偶间距
+Word Wrap	自动换行
+Wrap Text	自动换行
+Justify	两端对齐
+Indent	缩进
+Heading	标题
+Body	正文
+Link Text	链接文本
+Insert Link	插入链接
+Remove Link	移除链接
+Insert Image	插入图片
+Table	表格
+Row	行
+Rows	行数
+Column	列
+Columns	列数
+Border	边框
+Borders	边框
+Border Color	边框颜色
+Border Width	边框宽度
+Border Radius	圆角半径
+Button	按钮
+Buttons	按钮
+Icon	图标
+Components	组件
+Component	组件
+Assets	资源
+Asset	资源
+Asset Library	资源库
+Prototype	原型
+Auto Layout	自动布局
+Constraints	约束
+Variants	变体
+Create Component	创建组件
+Detach Instance	分离实例
+Generate	生成
+Generate Image	生成图像
+Generate Images	生成图像
+Regenerate	重新生成
+Prompt	提示词
+Negative Prompt	负面提示词
+Seed	种子
+Random Seed	随机种子
+Random	随机
+Randomize	随机化
+Steps	步数
+Batch Size	批次大小
+Batch Count	批次数量
+Sampler	采样器
+Sampling Method	采样方法
+Sampling Steps	采样步数
+Scheduler	调度器
+Denoising Strength	降噪强度
+Upscale	放大
+Upscaler	放大器
+Text to Image	文生图
+Image to Image	图生图
+Image to Video	图生视频
+Text to Video	文生视频
+Reference Image	参考图
+Upload Image	上传图像
+Download Image	下载图像
+Input Image	输入图像
+Output Image	输出图像
+Inpaint	局部重绘
+Inpainting	局部重绘
+Outpainting	扩图
+Generation	生成
+Model	模型
+Models	模型
+Select Model	选择模型
+Load Model	加载模型
+Model Name	模型名称
+API Key	API密钥
+API Keys	API密钥
+Base URL	基础地址
+Endpoint	接口地址
+Provider	服务商
+Workflow	工作流
+Workflows	工作流
+Load Workflow	加载工作流
+Save Workflow	保存工作流
+Run Workflow	运行工作流
+Queue	队列
+Queue Prompt	将提示词加入队列
+Clear Queue	清空队列
+Interrupt	中断
+Node	节点
+Nodes	节点
+Add Node	添加节点
+Node Editor	节点编辑器
+Node Tree	节点树
+Inputs	输入
+Outputs	输出
+Parameters	参数
+Positive	正向
+Negative	负向
+Conditioning	条件
+Latent	潜空间
+Manager	管理器
+3D View	3D视图
+3D Viewport	3D视口
+Viewport	视口
+Viewport Display	视口显示
+Viewport Shading	视口着色
+Viewport Overlays	视口叠加层
+Viewport Gizmos	视口控件
+Gizmo	操作控件
+Overlays	叠加层
+Outliner	大纲视图
+Scene	场景
+Scenes	场景
+New Scene	新建场景
+Open Scene	打开场景
+Save Scene	保存场景
+Scene Collection	场景集合
+Collection	集合
+Collections	集合
+New Collection	新建集合
+Move to Collection	移动到集合
+Scene Properties	场景属性
+Object Properties	物体属性
+Object Data Properties	物体数据属性
+View Layer	视图层
+World	世界环境
+World Properties	世界环境属性
+Environment	环境
+Environment Texture	环境纹理
+Hierarchy	层级
+Object Mode	物体模式
+Edit Mode	编辑模式
+Sculpt Mode	雕刻模式
+Pose Mode	姿态模式
+Weight Paint	权重绘制
+Vertex Paint	顶点绘制
+Texture Paint	纹理绘制
+Modeling	建模
+Modelling	建模
+Sculpting	雕刻
+Sculpt	雕刻
+UV Editing	UV编辑
+UV Editor	UV编辑器
+Image Editor	图像编辑器
+Shading	着色
+Shader	着色器
+Shaders	着色器
+Shader Editor	着色器编辑器
+Geometry Nodes	几何节点
+Compositor	合成器
+Compositing	合成
+Scripting	脚本
+Animation	动画
+Animations	动画
+Rendering	渲染
+Video Editing	视频编辑
+Asset Browser	资产浏览器
+File Browser	文件浏览器
+Tool Settings	工具设置
+Active Tool	当前工具
+Adjust Last Operation	调整上一步操作
+Quick Favorites	快速收藏
+Operator Search	操作搜索
+Mesh	网格
+Meshes	网格
+Geometry	几何体
+Curve	曲线
+Surface	表面
+Volume	音量
+Vertex	顶点
+Vertices	顶点
+Edge	边
+Edges	边
+Face	面
+Faces	面
+Vertex Select	顶点选择
+Edge Select	边选择
+Face Select	面选择
+Selection Mode	选择模式
+Box Select	框选
+Circle Select	刷选
+Lasso Select	套索选择
+Select Linked	选择相连元素
+Select Similar	选择相似项
+Select Random	随机选择
+Select Loop	选择循环
+Loop Select	循环选择
+Edge Loop	循环边
+Edge Ring	并排边
+Select All by Trait	按特征全选
+Frame Selected	聚焦选中项
+Frame All	显示全部
+View Selected	查看选中项
+View All Objects	查看所有物体
+Viewpoint	视角
+View Camera	摄像机视图
+Camera View	摄像机视图
+Front View	前视图
+Back View	后视图
+Top View	顶视图
+Bottom View	底视图
+Left View	左视图
+Right View	右视图
+Perspective	透视
+Orthographic	正交
+User Perspective	用户透视
+User Orthographic	用户正交
+Front Orthographic	前正交
+Top Orthographic	顶正交
+Right Orthographic	右正交
+Local View	局部视图
+Orbit	环绕
+Wireframe	线框
+Solid	实体
+Material Preview	材质预览
+Rendered	渲染预览
+X-Ray	透视显示
+Backface Culling	背面剔除
+Face Orientation	面朝向
+Normals	法线
+Normal Map	法线贴图
+Recalculate Outside	向外重算法线
+Recalculate Inside	向内重算法线
+Flip Normals	翻转法线
+Shade Smooth	平滑着色
+Shade Flat	平直着色
+Auto Smooth	自动平滑
+Smooth Shading	平滑着色
+Transform Orientation	变换坐标系
+Global	全局
+Local Space	局部空间
+World Space	世界空间
+Pivot Point	轴心点
+Median Point	中点
+Individual Origins	各自原点
+Active Element	活动元素
+Bounding Box Center	包围盒中心
+3D Cursor	3D游标
+Cursor	游标
+Origin	原点
+Set Origin	设置原点
+Origin to Geometry	原点到几何中心
+Geometry to Origin	几何中心到原点
+Origin to 3D Cursor	原点到3D游标
+Cursor to Selected	游标到选中项
+Selection to Cursor	选中项到游标
+Proportional Editing	衰减编辑
+Falloff	衰减
+Axis	轴
+Axes	轴线
+Mirror	镜像
+Symmetry	对称
+Symmetrize	对称化
+Parent	父级
+Child	子级
+Children	子级
+Set Parent	设置父级
+Clear Parent	清除父级
+Duplicate Objects	复制物体
+Duplicate Linked	关联复制
+Linked Duplicate	关联副本
+Convert	转换
+Convert To	转换为
+Apply Transform	应用变换
+All Transforms	全部变换
+Clear Transform	清除变换
+Reset Transform	重置变换
+Separate	分离
+Split	拆分
+By Material	按材质
+By Loose Parts	按松散块
+Merge by Distance	按距离合并
+Merge at Center	合并到中心
+At Center	到中心
+Extrude	挤出
+Extrude Region	挤出区域
+Extrude Individual Faces	挤出各个面
+Inset Faces	内插面
+Bevel	倒角
+Loop Cut	环切
+Loop Cut and Slide	环切并滑移
+Knife	切割
+Bisect	切分
+Subdivide	细分
+Un-Subdivide	反细分
+Dissolve	消融
+Dissolve Vertices	消融顶点
+Dissolve Edges	消融边
+Dissolve Faces	消融面
+Bridge Edge Loops	桥接循环边
+Grid Fill	栅格填充
+Triangulate Faces	将面三角化
+Tris to Quads	三角面转四边面
+Clean Up	清理
+Delete Loose	删除松散元素
+Mark Sharp	标记锐边
+Clear Sharp	清除锐边
+Mark Seam	标记缝合边
+Clear Seam	清除缝合边
+UV Mapping	UV映射
+UV Map	UV贴图
+Unwrap	展开
+Smart UV Project	智能UV投射
+Project from View	从视图投影
+Pack Islands	拼排孤岛
+Seams	缝合边
+Plane	平面
+Cube	立方体
+Sphere	球体
+UV Sphere	经纬球
+Icosphere	棱角球
+Cylinder	圆柱体
+Cone	圆锥体
+Torus	圆环体
+Capsule	胶囊体
+Segments	分段数
+Rings	环数
+Subdivisions	细分次数
+Number of Cuts	切割次数
+Thickness	厚度
+Factor	系数
+Ratio	比率
+Count	数量
+Iterations	迭代次数
+Modifier	修改器
+Modifiers	修改器
+Modifier Properties	修改器属性
+Add Modifier	添加修改器
+Apply Modifier	应用修改器
+Array	阵列
+Boolean	布尔
+Solidify	实体化
+Subdivision Surface	表面细分
+Subdivision	细分
+Decimate	精简
+Remesh	重构网格
+Shrinkwrap	缩裹
+Displace	置换
+Deform	形变
+Simple Deform	简易形变
+Lattice	晶格
+Multiresolution	多级精度
+Weighted Normal	加权法线
+Union	并集
+Intersect	交集
+Solver	求解器
+Texture	纹理
+Textures	纹理
+Texture Mapping	纹理映射
+Image Texture	图像纹理
+Noise Texture	噪波纹理
+Texture Coordinate	纹理坐标
+Mapping	映射
+Material	材质
+Materials	材质
+New Material	新建材质
+Material Properties	材质属性
+Assign	指定
+Assign Material	指定材质
+Use Nodes	使用节点
+Principled BSDF	原理化BSDF
+Diffuse BSDF	漫射BSDF
+Material Output	材质输出
+Color Ramp	颜色渐变
+Mix	混合
+Mix Shader	混合着色器
+Base Color	基础色
+Metallic	金属度
+Roughness	粗糙度
+Specular	高光
+Transmission	透射
+IOR	折射率
+Emission	自发光
+Emission Color	自发光颜色
+Emission Strength	自发光强度
+Subsurface	次表面
+Displacement	置换
+Bump	凹凸
+Reflection	反射
+Refraction	折射
+Detail	细节
+Diffuse	漫反射
+Glossy	光泽
+Lighting	灯光
+Lights	灯光
+Sun	日光
+Spot	聚光灯
+Area	区域
+Area Light	面光源
+Point Light	点光源
+Spot Light	聚光灯
+Camera	摄像机
+Cameras	摄像机
+Active Camera	活动摄像机
+Camera Settings	摄像机设置
+Lens	镜头
+Focal Length	焦距
+Focus	焦点
+Focus Distance	对焦距离
+Aperture	光圈
+Sensor Size	传感器尺寸
+Clip Start	裁剪起点
+Clip End	裁剪终点
+Camera to View	将摄像机锁定到视图
+Lock Camera to View	将摄像机锁定到视图
+Render	渲染
+Render Image	渲染图像
+Render Animation	渲染动画
+Render Audio	渲染音频
+Render Result	渲染结果
+View Render	查看渲染结果
+Render Settings	渲染设置
+Render Properties	渲染属性
+Output Properties	输出属性
+Render Engine	渲染引擎
+Render Queue	渲染队列
+Add to Render Queue	添加到渲染队列
+Render All	全部渲染
+Device	设备
+Devices	设备
+GPU Compute	GPU计算
+Sampling	采样
+Max Samples	最大采样数
+Noise Threshold	噪声阈值
+Denoising	降噪
+Light Paths	光程
+Film	胶片
+View Transform	视图变换
+Bake	烘焙
+Bake All	全部烘焙
+Physics	物理
+Physics Properties	物理属性
+Simulation	模拟
+Gravity	重力
+Force	力
+Collision	碰撞
+Rigid Body	刚体
+Soft Body	软体
+Cloth	布料
+Hair	毛发
+Fluid	流体
+Particle System	粒子系统
+Mass	质量
+Density	密度
+Friction	摩擦力
+Velocity	速度
+Turbulence	湍流
+Armature	骨架
+Skeleton	骨骼
+Rig	绑定系统
+Rigging	绑定
+Bone	骨骼
+Bones	骨骼
+Pose	姿态
+Rest Pose	静置姿态
+Pose Position	姿态位置
+Rest Position	静置位置
+Clear Pose	清除姿态
+Inverse Kinematics	反向运动学
+Add Constraint	添加约束
+Object Constraints	物体约束
+Bone Constraints	骨骼约束
+Target	目标
+Influence	影响力
+Shape Keys	形态键
+Vertex Groups	顶点组
+Vertex Group	顶点组
+Weight	权重
+Weights	权重
+Normalize All	全部归一化
+With Automatic Weights	使用自动权重
+Grease Pencil	蜡笔
+Cycles	循环
+Blender File	Blender文件
+General Purpose	通用
+Add to Cart	加入购物车
+Add to Basket	加入购物车
+Add to Wishlist	加入愿望单
+Shopping Cart	购物车
+Cart	购物车
+View Cart	查看购物车
+Checkout	结算
+Proceed to Checkout	去结算
+Continue Shopping	继续购物
+Place Order	提交订单
+Order	订单
+Orders	订单
+Order Summary	订单摘要
+Subtotal	小计
+Shipping	配送
+Discount	折扣
+Start your free trial	开始免费试用
+Try for Free	免费试用
+Try it Free	免费试用
+Upgrade to Pro	升级到专业版
+Get Started for Free	免费开始使用
+This action can't be undone	此操作无法撤销
+This cannot be undone	此操作无法撤销
+You haven't saved your changes	你还没有保存更改
+Your changes have been saved	更改已保存
+Your changes will be lost	你的更改将丢失
+Do you want to save your changes	要保存更改吗
+Save changes before closing	关闭前要保存更改吗
+Save changes before exiting	退出前要保存更改吗
+Are you sure you want to delete this item	确定要删除此项吗
+Are you sure you want to continue	确定要继续吗
+Are you sure you want to delete	确定要删除吗
+Confirm Deletion	确认删除
+Delete File	删除文件
+Delete Folder	删除文件夹
+Remove Item	移除项目
+Confirm Changes	确认更改
+Keep Changes	保留更改
+Revert Changes	撤销更改
+Hello	你好
+Hello, World	你好，世界
+Hello World	你好，世界
+Welcome to the app	欢迎使用本应用
+Click Here	点击这里
+Click Me	点我
+Click here to continue	点击这里继续
+Click to Open	点击打开
+Click to Save	点击保存
+This is a test	这是一条测试
+Test	测试
+Test Button	测试按钮
+Open Settings	打开设置
+Close Settings	关闭设置
+Start Translation	开始翻译
+Stop Translation	停止翻译
+Screen Translation	屏幕翻译
+Screen Translator	屏幕翻译器
+Select Region	选择区域
+Select Area	选择区域
+New Task	新建任务
+Start Now	立即开始
+Play Game	开始游戏
+Play Video	播放视频
+Play Audio	播放音频
+Start Playing	开始游玩
+New Version	新版本
+Data	数据
+Data and Privacy	数据与隐私
+Continue with Google	使用Google继续
+Continue with Apple	使用Apple继续
+Continue with Email	使用邮箱继续
+Sign in with Google	使用Google登录
+Sign in with Apple	使用Apple登录
+Sign up with Google	使用Google注册
+Sign up with Email	使用邮箱注册
+Already have an account	已有账户
+Don't have an account	还没有账户
+Enter your email	输入你的邮箱
+Enter your email address	输入你的邮箱地址
+Enter your password	输入你的密码
+Submit	提交
+Try it Now	立即试用
+Contact	联系我们
+Features	功能
+Products	产品
+Services	服务
+Solutions	解决方案
+About Us	关于我们
+Get Help	获取帮助
+Read the Docs	阅读文档
+View Documentation	查看文档
+Terms	条款
+Cookies	Cookie设置
+Cookie Settings	Cookie设置
+Accept All Cookies	接受所有Cookie
+Reject All Cookies	拒绝所有Cookie
+Video	视频
+Videos	视频
+Media	媒体
+Media Files	媒体文件
+Media Library	媒体库
+Media Pool	媒体池
+Project Media	项目媒体
+Import Media	导入媒体
+Import Video	导入视频
+Import Audio	导入音频
+Import Images	导入图像
+Import Subtitles	导入字幕
+Export Media	导出媒体
+Export Video	导出视频
+Export Audio	导出音频
+Export Frame	导出帧
+Export Subtitles	导出字幕
+Export Project	导出项目
+Export Timeline	导出时间线
+Export Range	导出范围
+Exporting	正在导出
+Export Complete	导出完成
+Render Complete	渲染完成
+Media Offline	媒体离线
+Relink Media	重新链接媒体
+Replace Media	替换媒体
+Locate	定位
+Locate File	定位文件
+File Information	文件信息
+Media Properties	媒体属性
+Generate Proxy Media	生成代理媒体
+Proxy Media	代理媒体
+Render Cache	渲染缓存
+Delete Render Cache	删除渲染缓存
+Media Browser	媒体浏览器
+New Bin	新建素材箱
+Bin	素材箱
+Footage	素材
+Stock Media	素材库
+Clip	片段
+Clips	片段
+New Clip	新建片段
+Clip Properties	片段属性
+Clip Attributes	片段属性
+Clip Speed	片段速度
+Clip Duration	片段时长
+Link Clips	链接片段
+Unlink Clips	取消链接片段
+Group Clips	将片段编组
+Compound Clip	复合片段
+New Compound Clip	新建复合片段
+Create Compound Clip	创建复合片段
+Decompose in Place	原位分解
+Adjustment Clip	调整片段
+Sequence	序列
+New Sequence	新建序列
+Sequence Settings	序列设置
+Image Sequence	图像序列
+Composition	合成
+New Composition	新建合成
+Composition Settings	合成设置
+Pre-compose	预合成
+Timeline	时间线
+Timelines	时间线
+New Timeline	新建时间线
+Create New Timeline	创建新时间线
+Timeline Settings	时间线设置
+Timeline Resolution	时间线分辨率
+Timeline Frame Rate	时间线帧率
+Timeline View Options	时间线视图选项
+Zoom to Fit Timeline	缩放以适应时间线
+Track	轨道
+Tracks	轨道
+Video Track	视频轨道
+Audio Track	音频轨道
+Subtitle Track	字幕轨道
+Add Track	添加轨道
+Add Tracks	添加轨道
+Add Video Track	添加视频轨道
+Add Audio Track	添加音频轨道
+Add Subtitle Track	添加字幕轨道
+Delete Track	删除轨道
+Remove Track	移除轨道
+Lock Track	锁定轨道
+Unlock Track	解锁轨道
+Mute Track	静音轨道
+Solo	独奏
+Track Height	轨道高度
+Playhead	播放头
+Playback	播放
+Playback Settings	播放设置
+Playback Speed	播放速度
+Playback Rate	播放速率
+Playback Resolution	回放分辨率
+Play Pause	播放或暂停
+Play/Pause	播放或暂停
+Play Forward	正向播放
+Play Reverse	反向播放
+Play from Start	从头播放
+Play Around	播放附近片段
+Loop	循环
+Loop Playback	循环播放
+Loop Animation	循环播放动画
+Reverse	倒放
+Reverse Speed	反向播放
+Change Speed	更改速度
+Change Clip Speed	更改片段速度
+Speed	速度
+Speed/Duration	速度与时长
+Speed Ramp	变速
+Speed Ramping	曲线变速
+Retime Controls	变速控制
+Retime Curve	变速曲线
+Time Remapping	时间重映射
+Optical Flow	光流
+Frame Blending	帧混合
+Freeze Frame	定格
+Add Freeze Frame	添加定格帧
+Trim	修剪
+Trim Start	修剪开头
+Trim End	修剪结尾
+Trim Mode	修剪模式
+Ripple Delete	波纹删除
+Ripple Edit	波纹编辑
+Blade	刀片
+Blade Edit Mode	刀片编辑模式
+Split Clip	分割片段
+Split at Playhead	在播放头处分割
+Split Audio	分离音频
+Add Edit	添加剪辑点
+Join Clips	合并片段
+Close Gap	闭合间隙
+Remove Gaps	移除间隙
+Remove Silence	移除静音
+Mark In	标记入点
+Mark Out	标记出点
+Clear In	清除入点
+Clear Out	清除出点
+Clear In and Out	清除出入点
+In Point	入点
+Out Point	出点
+Set In Point	设置入点
+Set Out Point	设置出点
+Go to In	跳到入点
+Go to Out	跳到出点
+Go to Start	跳到开头
+Go to End	跳到结尾
+Go to Beginning	跳到开头
+Jump to Start	跳到起点
+Jump to End	跳到终点
+Marker	标记
+Markers	标记
+Add Marker	添加标记
+Delete Marker	删除标记
+Clear Markers	清除标记
+Next Marker	下一个标记
+Previous Marker	上一个标记
+Frame	帧
+Frames	帧
+Current Frame	当前帧
+Start Frame	起始帧
+End Frame	结束帧
+Frame Range	帧范围
+First Frame	第一帧
+Last Frame	最后一帧
+Next Frame	下一帧
+Previous Frame	上一帧
+Frame Size	帧大小
+Timecode	时间码
+Time Code	时间码
+Start Time	开始时间
+End Time	结束时间
+Duration	时长
+Total Duration	总时长
+Remaining Time	剩余时间
+Time Remaining	剩余时间
+Seconds	秒
+Minutes	分钟
+Hours	小时
+Keyframe	关键帧
+Keyframes	关键帧
+Key Frame	关键帧
+Add Keyframe	添加关键帧
+Insert Keyframe	插入关键帧
+Delete Keyframe	删除关键帧
+Delete Keyframes	删除关键帧
+Remove Keyframe	移除关键帧
+Clear Keyframes	清除关键帧
+Next Keyframe	下一关键帧
+Previous Keyframe	上一关键帧
+Auto Keying	自动插帧
+Interpolation	插值
+Interpolation Mode	插值模式
+Linear	线性
+Constant	恒定
+Bezier	贝塞尔
+Ease In	缓入
+Ease Out	缓出
+Ease In Out	缓入缓出
+Easy Ease	缓动
+Easing	缓动
+Graph Editor	曲线编辑器
+Dope Sheet	摄影表
+Action Editor	动作编辑器
+Motion	运动
+Motion Tracking	运动跟踪
+Tracking	跟踪
+Tracker	跟踪器
+Track Motion	跟踪运动
+Stabilization	防抖
+Stabilize	稳定画面
+Stabilizer	稳定器
+Stabilize Motion	稳定运动
+Inspector	检查器
+Viewer	查看器
+Source Monitor	源监视器
+Program Monitor	节目监视器
+Effect Controls	效果控件
+Effects Library	效果库
+Video Effects	视频效果
+Audio Effects	音频效果
+Transition	转场
+Transitions	转场
+Video Transitions	视频转场
+Audio Transitions	音频转场
+Add Transition	添加转场
+Default Transition	默认转场
+Add Default Transition	添加默认转场
+Transition Duration	转场时长
+Cross Dissolve	交叉叠化
+Crossfade	交叉淡化
+Fade	淡化
+Fade In	淡入
+Fade Out	淡出
+Fade to Black	淡出至黑场
+Wipe	擦除
+Slide	滑动
+Chroma Key	色度抠像
+Keying	抠像
+Green Screen	绿幕
+Cutout	抠像
+Auto Cutout	自动抠像
+Remove Object	移除物体
+Lens Correction	镜头校正
+Vignette	暗角
+Color Wheels	色轮
+Color Match	色彩匹配
+Scopes	示波器
+Waveform	波形
+Vectorscope	矢量示波器
+Split Screen Mode	分屏模式
+Before	之前
+After	之后
+Before and After	前后对比
+Comparison View	比较视图
+Titles	标题
+Captions	字幕
+Auto Captions	自动字幕
+Generate Captions	生成字幕
+Closed Captions	隐藏式字幕
+Add Subtitle	添加字幕
+Add Caption	添加字幕
+Edit Captions	编辑字幕
+Edit Subtitles	编辑字幕
+Transcript	转录文本
+Transcribe	转录
+Transcription	转录
+Speech to Text	语音转文字
+Text to Speech	文字转语音
+Stickers	贴纸
+Music Library	音乐库
+Extract Audio	提取音频
+Detach Audio	分离音频
+Replace Audio	替换音频
+Audio Mixer	混音器
+Mixer	混音器
+Audio Levels	音频电平
+Audio Channels	音频声道
+Audio Output	音频输出
+Audio Input	音频输入
+Audio Track Mixer	音轨混音器
+Audio Format	音频格式
+Audio Quality	音频质量
+Audio Codec	音频编码
+Audio Bitrate	音频比特率
+Audio Sample Rate	音频采样率
+Audio Gain	音频增益
+Gain	增益
+Normalize	标准化
+Normalize Audio	音频标准化
+Normalize Audio Levels	规范化音频电平
+Loudness	响度
+Peak	峰值
+Pitch	音高
+Pitch Correction	音高校正
+Preserve Pitch	保持音高
+Equalizer	均衡器
+Compressor	压缩器
+Limiter	限幅器
+Reverb	混响
+Echo	回声
+Bass	低音
+Treble	高音
+Enhance Voice	增强人声
+Voice Isolation	人声分离
+Mono	单声道
+Stereo	立体声
+Speaker	扬声器
+Speakers	扬声器
+Headphones	耳机
+Headset	耳麦
+Sample Rate	采样率
+Bit Depth	位深
+Record	录制
+Recording	录制中
+Start Recording	开始录制
+Stop Recording	停止录制
+Pause Recording	暂停录制
+Resume Recording	继续录制
+Screen Recording	屏幕录制
+Screen Capture	屏幕捕获
+Window Capture	窗口捕获
+Game Capture	游戏捕获
+Display Capture	显示器捕获
+Capture	截取
+Record Audio	录制音频
+Voiceover	旁白
+Voice Over	旁白
+Sources	来源
+Source	来源
+Stream	直播
+Streaming	直播中
+Start Streaming	开始直播
+Stop Streaming	停止直播
+Go Live	开始直播
+Live	直播
+Studio Mode	工作室模式
+Video Format	视频格式
+Video Codec	视频编码
+Video Quality	视频质量
+Video Bitrate	视频比特率
+Codec	编解码器
+Encoder	编码器
+Decoder	解码器
+Encoding	编码
+Hardware Encoding	硬件编码
+Software Encoding	软件编码
+Bitrate	比特率
+Bit Rate	比特率
+Target Bitrate	目标比特率
+Max Bitrate	最大比特率
+Quality	质量
+Compression	压缩
+Lossless	无损
+Match Source	匹配源
+Estimated File Size	预计文件大小
+Entire Timeline	整条时间线
+Current Selection	当前选区
+Custom Export	自定义导出
+Single Clip	单个片段
+Individual Clips	独立片段
+Add to Queue	加入队列
+Start Render	开始渲染
+Start Rendering	开始渲染
+Stop Rendering	停止渲染
+Deliver	交付
+Fusion	合成
+Progress	进度
+Elapsed Time	已用时间
+Background Tasks	后台任务
+Tasks	任务
+Task Manager	任务管理器

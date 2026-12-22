@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/test-profile/
+**/isolated-settings/
+**/settings.json*
+*.user
+*.suo
+.vs/
+.idea/
+.env*
+*.log
+*.zip
+*.pdb
+/便携版/
+/build/*
+!/build/*.ps1

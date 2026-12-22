@@ -1,0 +1,667 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+using Area = System.Drawing.Rectangle;
+using Pixel = System.Drawing.Point;
+
+namespace PingYi;
+
+// State transitions run on the WPF dispatcher. OCR and translation run independently.
+// When a slow response arrives only the latest on-screen positions are painted.
+internal sealed class Session : IDisposable
+{
+    private readonly Settings config;
+    private Area area;
+    private readonly Func<Pixel>? cursor;
+    private readonly PointerTracker? tracker;
+    private TranslationWindow? shown, draft;
+    private Area shownArea;
+    private bool aiming, preview, explicitRead, unchanged;
+    private CancellationTokenSource? remoteRequest;
+    private long revision;
+    private readonly ScreenCache capture = new();
+    private readonly List<TranslationWindow> windows = new();
+    private RetainedCaptions retained = new();
+    private IReadOnlyList<Caption> latest = Array.Empty<Caption>();
+    private bool cleared, editingDisplay, deferredUpdate;
+    private readonly Dictionary<string, string> cache = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource stop = new();
+    private readonly Offline engine = new();
+    private readonly DispatcherTimer timer = new();
+    private IReadOnlyList<TextBoxHit>? current;
+    private List<(TextBoxHit Box, string Key)> items = new();
+    private bool disposed, reading, translating, pending, hiddenForCapture;
+    private int translatedCount;
+    public int Calls { get; private set; }
+    public bool FollowsPointer => tracker != null;
+    public bool Paused { get; private set; }
+    public event Action<string>? Status;
+    public event Action<string>? Error;
+    public event Action<string>? Warning;
+    public Session(Area area, Settings settings)
+    {
+        this.area = area;
+        config = settings with { };
+        timer.Interval = TimeSpan.FromMilliseconds(Math.Max(100, config.Delay));
+        timer.Tick += (_, _) =>
+        {
+            if (tracker != null) Track();
+            else if (!reading) Refresh();
+        };
+    }
+
+    public Session(Settings settings, Func<Pixel> cursor) : this(Area.Empty, settings)
+    {
+        this.cursor = cursor;
+        tracker = new PointerTracker(config.PointerRadius, config.PointerDwellMs);
+        timer.Interval = TimeSpan.FromMilliseconds(32);
+    }
+
+    internal static Area Around(Pixel point, Area monitor, int width, int height)
+    {
+        int w = Math.Min(width, monitor.Width), h = Math.Min(height, monitor.Height);
+        return new Area(Math.Clamp(point.X - w/2, monitor.Left, monitor.Right - w),
+            Math.Clamp(point.Y - h/2, monitor.Top, monitor.Bottom - h), w, h);
+    }
+
+    private Area Target(Pixel p) => Around(p, Forms.Screen.FromPoint(p).Bounds,
+        config.PointerWidth, config.PointerHeight);
+
+    private void Supersede()
+    {
+        revision++;
+        pending = deferredUpdate = false;
+        current = null;
+        items.Clear();
+        explicitRead = unchanged = false;
+        remoteRequest?.Cancel();
+    }
+
+    private void Guide(Area bounds, bool highlight)
+    {
+        area = bounds;
+        if (draft == null)
+        {
+            draft = new TranslationWindow(bounds, config.Style, config.PointerFrame, config.FontPercent);
+            windows.Add(draft);
+            draft.Open();
+        }
+        else draft.Follow(bounds);
+        draft.SetAiming(highlight);
+        draft.Opacity = hiddenForCapture || Paused ? 0 : 1;
+    }
+
+    private void RemoveDraft()
+    {
+        if (draft == null) return;
+        windows.Remove(draft);
+        draft.Close();
+        draft = null;
+    }
+
+    // A press suspends dwell recognition, including work already queued at the old cursor.
+    // Only a release, never a preview tick, starts a capture.
+    internal void BeginAim()
+    {
+        if (disposed || tracker == null || aiming) return;
+        Supersede();
+        cleared = false;
+        RemoveDraft();
+        tracker.Reset();
+        aiming = true;
+        preview = false;
+        if (Paused)
+        {
+            Paused = false;
+            timer.Start();
+            if (shown != null && !hiddenForCapture) shown.Opacity = 1;
+            if (!hiddenForCapture) retained.SetOpacity(1);
+        }
+        Report();
+    }
+
+    internal void PreviewAim()
+    {
+        if (disposed || !aiming || preview) return;
+        preview = true;
+        Track();
+    }
+
+    internal void ReleaseAim(Pixel point)
+    {
+        if (!aiming || disposed || tracker == null) return;
+        aiming = preview = false;
+        RequestAt(point, Target(point));
+    }
+
+    private void RequestAt(Pixel point, Area bounds)
+    {
+        Supersede();
+        tracker!.Reset();
+        tracker.Sample(point, Environment.TickCount64);
+        tracker.MarkReady();
+        explicitRead = true;
+        Guide(bounds, false);
+        Read();
+    }
+
+    private void Track()
+    {
+        if (disposed || Paused || tracker == null) return;
+        try
+        {
+            var point = cursor!();
+            if (aiming)
+            {
+                if (preview)
+                {
+                    var bounds = Target(point);
+                    if (draft == null || bounds != area) Guide(bounds, true);
+                }
+                return;
+            }
+            if (explicitRead) return;
+            if (!config.PointerAutoMove && draft != null && tracker.IsReady) return;
+            if (shown != null && (!config.PointerAutoMove || shownArea.Contains(point)))
+            {
+                if (draft != null || unchanged)
+                {
+                    Supersede();
+                    RemoveDraft();
+                    tracker.Reset();
+                    area = shownArea;
+                    Report();
+                }
+                return;
+            }
+            bool hadResult = tracker.IsReady;
+            var change = tracker.Sample(point, Environment.TickCount64);
+            if (change == PointerChange.Moved)
+            {
+                Supersede();
+                Guide(Target(tracker.Anchor), false);
+                if (hadResult || revision == 1) Report();
+            }
+            if (change == PointerChange.Ready) Read();
+        }
+        catch (Exception e) when (!disposed) { Fail(e); }
+    }
+
+    public void Start(bool beginWithKey = false)
+    {
+        if (tracker != null)
+        {
+            timer.Start();
+            if (beginWithKey) BeginAim();
+            else Track();
+            return;
+        }
+        foreach (var s in Forms.Screen.AllScreens)
+        {
+            var visible = Area.Intersect(area, s.Bounds);
+            if (visible.Width <= 0 || visible.Height <= 0) continue;
+            var window = new TranslationWindow(visible, config.Style, false, config.FontPercent);
+            windows.Add(window);
+            window.Open();
+        }
+        if (windows.Count == 0) throw new InvalidOperationException("所选屏幕已断开，请重新框选。");
+        if (config.Delay > 0) timer.Start();
+        Refresh();
+    }
+
+    public void Toggle()
+    {
+        if (disposed) return;
+        Paused = !Paused;
+        if (!Paused) cleared = false;
+        if (Paused) timer.Stop();
+        if (tracker != null && !Paused)
+        {
+            if (!tracker.IsReady) tracker.Reset();
+            timer.Start();
+            Track();
+            if (pending && !reading) { pending = false; Read(); }
+            else if (current != null) Update();
+        }
+        foreach (var window in windows) window.Opacity = Paused || hiddenForCapture ? 0 : 1;
+        retained.SetOpacity(Paused || hiddenForCapture ? 0 : 1);
+        if (!Paused && tracker == null)
+        {
+            if (config.Delay > 0) timer.Start();
+            if (config.Delay > 0 || current == null)
+            {
+                // Resume on a fresh frame even when OCR returns the cached hit list.
+                current = null;
+                Refresh();
+            }
+            else Update();
+        }
+        Report();
+    }
+
+    public void SetKeep(bool enabled)
+    {
+        if (disposed || enabled == config.KeepTranslations) return;
+        config.KeepTranslations = enabled;
+        if (!enabled) retained.Dispose();
+        Report();
+    }
+
+    internal bool HasCaptions => !disposed && !Paused && latest.Count + retained.Count > 0;
+
+    // A local search never needs the larger translation cache (which can include stale text).
+    internal Caption[] Search(string query)
+    {
+        query = query.Trim();
+        if (!HasCaptions || query.Length == 0) return Array.Empty<Caption>();
+        return latest.Concat(retained.Entries)
+            .Where(c => c.Hit.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                     || c.Text.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .DistinctBy(c => c.Hit.Bounds)
+            .OrderBy(c => c.Hit.Bounds.Top).ThenBy(c => c.Hit.Bounds.Left).ToArray();
+    }
+
+    // Keep the labels visible while changing display settings or searching.
+    public void EditDisplay(bool editing)
+    {
+        if (disposed) return;
+        editingDisplay = editing;
+        if (editing) { timer.Stop(); return; }
+        if (Paused) return;
+        if (tracker is { IsReady: false }) tracker.Reset();
+        if (tracker != null || config.Delay > 0) timer.Start();
+        if (deferredUpdate) { deferredUpdate = false; Update(); }
+        if (pending && !reading) { Native.DwmFlush(); pending = false; Read(); }
+    }
+
+    public void SetFontPercent(int percent)
+    {
+        if (disposed) return;
+        config.FontPercent = percent;
+        foreach (var w in windows) w.SetFontPercent(percent);
+        retained.SetFontPercent(percent);
+    }
+
+    public void SetRecognition(int orientation, bool enhanceSmallText, int smallTextScale = 0)
+    {
+        if (disposed) return;
+        bool changed = config.Orientation != orientation || config.EnhanceSmallText != enhanceSmallText ||
+            (enhanceSmallText && config.SmallTextScale != smallTextScale);
+        config.SmallTextScale = smallTextScale;
+        if (!changed) return;
+        config.Orientation = orientation;
+        config.EnhanceSmallText = enhanceSmallText;
+        Supersede();
+        if (cleared || area.IsEmpty) return;
+        // Closing the dialog should retry the selected area, even when the
+        // cursor is now on another monitor or the last OCR pass found nothing.
+        if (tracker != null)
+        {
+            var target = shown != null ? shownArea : area;
+            tracker.Reset();
+            tracker.Sample(new Pixel(target.X+target.Width/2,target.Y+target.Height/2),Environment.TickCount64);
+            tracker.MarkReady();
+            explicitRead = true;
+            Guide(target,false);
+        }
+        if (Paused || editingDisplay) pending = true;
+        else Read();
+    }
+
+    // Freeze previous results when switching between manual selection, full screen
+    // and cursor mode. EndSession normally disposes both the live and pinned layers.
+    internal RetainedCaptions? DetachRetained()
+    {
+        if (!config.KeepTranslations || disposed || cleared) return null;
+        retained.Merge(latest, Array.Empty<Caption>(), config);
+        var result = retained;
+        if (Paused || hiddenForCapture) result.SetOpacity(0);
+        retained = new RetainedCaptions();
+        return result;
+    }
+
+    internal void AttachRetained(RetainedCaptions history)
+    {
+        retained = history;
+        retained.SetOpacity(1);
+    }
+
+    public void Clear()
+    {
+        if (disposed) return;
+        // Stop scheduling before invalidating the in-flight OCR and API work.
+        // Otherwise an automatic refresh would put the text straight back.
+        timer.Stop();
+        Paused = cleared = true;
+        aiming = preview = false;
+        Supersede();
+        tracker?.Reset();
+        retained.Dispose();
+        latest = Array.Empty<Caption>();
+        translatedCount = 0;
+        foreach (var window in windows)
+        {
+            window.Opacity = 0;
+            window.Update(Array.Empty<Caption>());
+            if (tracker != null) window.Close();
+        }
+        if (tracker != null)
+        {
+            windows.Clear();
+            shown = draft = null;
+        }
+        Report();
+    }
+
+    private void Report()
+    {
+        if (disposed) return;
+        var msg = cleared ? "已清空并暂停" : Paused ? "已暂停" : aiming ? "松开翻译" : unchanged ? "保留上次译文" :
+            config.KeepTranslations && latest.Count+retained.Count > 0 && !translating ? $"留驻 {latest.Count+retained.Count} 处" :
+            shown != null && draft == null ? $"已译 {translatedCount} 处" :
+            tracker is { IsReady: false } ? "等待停稳" :
+            current == null ? "识别中…" : translating ? "翻译中…" :
+            items.Count == 0 ? "未识别到外文" : translatedCount == 0 ? "无可用译文" : $"已译 {translatedCount} 处";
+        Status?.Invoke(msg);
+    }
+
+    public void Refresh()
+    {
+        if (disposed || aiming) return;
+        if (Paused)
+        {
+            bool refreshOnResume = tracker == null && (config.Delay > 0 || current == null);
+            Toggle();
+            if (refreshOnResume) return;
+        }
+        if (tracker != null)
+        {
+            var p = cursor!();
+            RequestAt(p, shown != null ? shownArea : Target(p));
+        }
+        else Read();
+    }
+
+    private async void Read()
+    {
+        if (reading || editingDisplay) { pending = true; return; }
+        pending = false;
+        var target = revision;
+        reading = true;
+        try
+        {
+            Report();
+            var token = stop.Token;
+            if (retained.NeedsHide || windows.Any(w => !w.Protected && w.Opacity > 0))
+            {
+                hiddenForCapture = true;
+                foreach (var w in windows) w.Opacity = 0;
+                retained.SetOpacity(0);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                if (disposed || target != revision) return;
+                if (editingDisplay) { pending = true; return; }
+                Native.DwmFlush();
+            }
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            var hits = await capture.ReadAsync(area, config.Language, token,
+                hiddenForCapture ? () => dispatcher.BeginInvoke(Restore) : null, config.Orientation,
+                config.EnhanceSmallText, config.SmallTextScale);
+            if (disposed || target != revision) return;
+            if (!ReferenceEquals(current, hits))
+            {
+                current = hits;
+                items = new();
+                foreach (var hit in hits)
+                {
+                    string key = Glossary.Normalize(hit.Text);
+                    if (key.Length == 0 || hit.Bounds.Height < (config.EnhanceSmallText ? 4 : 6)) continue;
+                    if (!cache.ContainsKey(key))
+                    {
+                        if (Glossary.Lookup(key, out var value)) cache[key] = value;
+                        else if (!Glossary.Eligible(key, config.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase))) continue;
+                    }
+                    items.Add((hit, key));
+                }
+                Update();
+            }
+            else Report();
+        }
+        catch (Exception ex) { if (!disposed && target == revision) Fail(ex); }
+        finally
+        {
+            reading = false;
+            Restore();
+            if (pending && !Paused && !disposed && !editingDisplay) { pending = false; Read(); }
+        }
+    }
+
+    private void Restore()
+    {
+        if (!hiddenForCapture || disposed) return;
+        hiddenForCapture = false;
+        if (!Paused) foreach (var w in windows) w.Opacity = 1;
+        if (!Paused) retained.SetOpacity(1);
+    }
+
+    private void Update()
+    {
+        if (disposed || Paused) return;
+        if (editingDisplay) { deferredUpdate = true; return; }
+        var labels = new List<Caption>();
+        foreach (var (box, key) in items)
+            if (cache.TryGetValue(key, out string? text) && text.Length > 0 && text != key)
+                labels.Add(new Caption(box, text));
+        if (tracker != null)
+        {
+            if (aiming || draft == null) return;
+            if (items.Any(i => !cache.ContainsKey(i.Key)))
+            {
+                if (shown == null && labels.Count > 0) draft.Update(labels);
+                if (!translating) Translate();
+                Report();
+                return;
+            }
+            explicitRead = false;
+            if (labels.Count == 0 && shown != null)
+            {
+                unchanged = true;
+                RemoveDraft();
+                Report();
+                return;
+            }
+            Commit(labels);
+            draft.Update(labels);
+            draft.Position();
+            if (labels.Count > 0)
+            {
+                var previous = shown;
+                shown = draft;
+                shownArea = area;
+                draft = null;
+                // The next dwell begins at the first point outside the committed rectangle,
+                // even if the cursor has only moved a few pixels across a monitor edge.
+                tracker.Reset();
+                if (previous != null) shown.AfterPaint(() =>
+                {
+                    if (!disposed && windows.Remove(previous)) previous.Close();
+                });
+            }
+        }
+        else
+        {
+            // An empty frame moves the old text to history too. This way
+            // disabling retention also clears labels from a now-empty screen.
+            Commit(labels);
+            foreach (var w in windows)
+            {
+                w.Update(labels);
+                w.Position();
+            }
+        }
+        translatedCount = labels.Count;
+        if (!translating) Translate();
+        Report();
+    }
+
+    private void Commit(IReadOnlyList<Caption> next)
+    {
+        if (config.KeepTranslations) retained.Merge(latest, next, config);
+        latest = next;
+    }
+
+    private async void Translate()
+    {
+        if (disposed || Paused || translating) return;
+        var work = new List<string>();
+        int chars = 0;
+        foreach (var key in items.Select(i => i.Key).Distinct())
+        {
+            if (cache.ContainsKey(key)) continue;
+            work.Add(key);
+            chars += key.Length;
+            if (work.Count >= (config.Online ? 28 : 48) || chars >= 2800) break;
+        }
+        if (work.Count == 0) return;
+        translating = true;
+        var target = revision;
+        using var request = config.Online ? CancellationTokenSource.CreateLinkedTokenSource(stop.Token) : null;
+        remoteRequest = request;
+        try
+        {
+            if (config.Online) Calls++;
+            string[] results = config.Online
+                ? await Remote.TranslateAsync(config, work.ToArray(), request!.Token)
+                : await engine.TranslateAsync(work.ToArray(), stop.Token);
+            if (disposed) return;
+            request?.Token.ThrowIfCancellationRequested();
+            if (cache.Count >= 16000)
+            {
+                var active = items.Select(i => i.Key).ToHashSet();
+                foreach (var k in cache.Keys.Where(k => !active.Contains(k)).Take(5000).ToList()) cache.Remove(k);
+            }
+            for (int i = 0; i < work.Count; i++)
+            {
+                var translated = (results[i] ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+                cache[work[i]] = translated.Length > Math.Max(24, work[i].Length * 2) ? "" : translated;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!disposed && target == revision) { Fail(ex); return; }
+        }
+        finally
+        {
+            remoteRequest = null;
+            translating = false;
+        }
+        if (!disposed && current != null) Update();
+    }
+
+    private void Fail(Exception e)
+    {
+        var reason = e is InvalidOperationException or System.ComponentModel.Win32Exception
+            ? e.Message : "识别或翻译未能完成。请重新框选，或检查语言包和翻译设置。";
+        if (shown == null && (!config.KeepTranslations || latest.Count+retained.Count == 0)) { Error?.Invoke(reason); return; }
+        if (tracker == null)
+        {
+            timer.Stop();
+            Warning?.Invoke(reason);
+            return;
+        }
+        // Avoid an automatic paid retry after a provider error. The last successful
+        // translation is still usable and a manual request can be made at any time.
+        explicitRead = false;
+        unchanged = true;
+        config.PointerAutoMove = false;
+        RemoveDraft();
+        Report();
+        Warning?.Invoke(reason);
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        timer.Stop();
+        stop.Cancel();
+        foreach (var w in windows) w.Close();
+        retained.Dispose();
+        engine.Dispose();
+        stop.Dispose();
+        cache.Clear();
+        items.Clear();
+    }
+}
+
+// One click-through surface per monitor, independent of how many areas are pinned.
+// Store labels and physical bounds only. No desktop images are retained.
+internal sealed class RetainedCaptions : IDisposable
+{
+    private List<Caption> saved = new();
+    private readonly Dictionary<Area,TranslationWindow> surfaces = new();
+    public int Count => saved.Count;
+    internal IReadOnlyList<Caption> Entries => saved;
+    public bool NeedsHide => surfaces.Values.Any(w => !w.Protected && w.Opacity > 0);
+
+    public void SetOpacity(double opacity)
+    {
+        foreach (var layer in surfaces.Values) layer.Opacity = opacity;
+    }
+
+    public void SetFontPercent(int percent)
+    {
+        foreach (var layer in surfaces.Values) layer.SetFontPercent(percent);
+    }
+
+    internal void Merge(IReadOnlyList<Caption> previous, IReadOnlyList<Caption> incoming, Settings cfg)
+    {
+        if (previous.Count == 0 && saved.Count == 0) return;
+        if (previous.SequenceEqual(incoming)) return;
+        // Replace older text at the same physical location. Mere adjacency of
+        // OCR margins does not count as an overlap.
+        bool Covered(Caption item)
+        {
+            var a = item.Hit.Bounds;
+            foreach (var next in incoming)
+            {
+                var b = next.Hit.Bounds;
+                var r = Area.Intersect(a, b);
+                if (r.Width > 0 && r.Height > 0 && r.Height * 3 >= Math.Min(a.Height,b.Height)
+                    && r.Width * 5 >= Math.Min(a.Width,b.Width)) return true;
+            }
+            return false;
+        }
+        var keep = saved.Concat(previous).Where(c => !Covered(c)).ToList();
+        if (saved.SequenceEqual(keep)) return;
+        saved = keep;
+        foreach (var monitor in Forms.Screen.AllScreens)
+        {
+            var area = monitor.Bounds;
+            var entries = saved.Where(c => c.Hit.Bounds.IntersectsWith(area)).ToArray();
+            if (entries.Length == 0)
+            {
+                if (surfaces.Remove(area, out var former)) former.Close();
+                continue;
+            }
+            if (!surfaces.TryGetValue(area, out var surface))
+            {
+                surface = new TranslationWindow(area, cfg.Style, false, cfg.FontPercent);
+                surfaces.Add(area,surface);
+                surface.Open();
+            }
+            surface.Update(entries);
+            surface.Position();
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var layer in surfaces.Values) layer.Close();
+        surfaces.Clear();
+        saved.Clear();
+    }
+}

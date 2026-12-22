@@ -1,0 +1,862 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Threading;
+
+namespace PingYi;
+
+internal static class Program
+{
+    private static int assertions;
+    private static Point cursor;
+    private const string Next = "The train has just left the station.";
+    private const string Third = "The garden gate has opened.";
+    private const string Fourth = "A chestnut grows by the river.";
+    private const string Fifth = "A heron lands in the reeds.";
+    private static readonly List<string> Errors = new(), Warnings = new();
+    private static readonly Point Center = new(560, 430), Outside = new(800, 430);
+    private static readonly Point LeftMonitor = new(-640, 530), FarRight = new(1680, 950);
+    private static readonly Rectangle Initial = new(320, 270, 480, 320);
+    private static ScreenCache Screen => ScreenCache.Last;
+    private static TranslationWindow View => TranslationWindow.Last;
+
+    private static void Reset()
+    {
+        Environment.TickCount64 = 50000;
+        cursor = Center;
+        Errors.Clear();
+        Warnings.Clear();
+        TranslationWindow.Reset();
+        Remote.Requests.Clear();
+        Remote.Complete = null;
+        Remote.DelayNext = Remote.FailNext = Remote.BlankNext = false;
+    }
+
+    private static Session Start(int dwell = 200, bool online = true, bool autoMove = true, bool beginWithKey = false,
+                                 bool keep = false, int fontPercent = 100)
+    {
+        Reset();
+        var settings = new Settings(dwell, online)
+        {
+            PointerAutoMove = autoMove, KeepTranslations = keep, FontPercent = fontPercent
+        };
+        var session = new Session(settings, () => cursor);
+        session.Error += Errors.Add;
+        session.Warning += Warnings.Add;
+        session.Start(beginWithKey);
+        Check(session.FollowsPointer && DispatcherTimer.Current.Interval == TimeSpan.FromMilliseconds(32),
+            "pointer mode did not install its own timer");
+        return session;
+    }
+
+    private static Session StartFixed(Rectangle area)
+    {
+        Reset();
+        var session = new Session(area, new Settings(200) { KeepTranslations = true, FontPercent = 130 });
+        session.Error += Errors.Add;
+        session.Warning += Warnings.Add;
+        session.Start();
+        Check(!session.FollowsPointer, "a fixed selection entered pointer tracking");
+        return session;
+    }
+
+    private static void Tick(int elapsed, Point? point = null)
+    {
+        if (point.HasValue) cursor = point.Value;
+        Environment.TickCount64 += elapsed;
+        DispatcherTimer.Current.Pulse();
+    }
+
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+        assertions++;
+    }
+
+    private static void Counts(int reads, int requests)
+    {
+        Check(Errors.Count == 0, "unexpected session error: " + string.Join(", ", Errors));
+        Check(Screen.Reads.Count == reads && Remote.Requests.Count == requests,
+            $"Expected {reads} reads / {requests} requests, got {Screen.Reads.Count} / {Remote.Requests.Count}");
+    }
+
+    private static void OriginalStillVisible(TranslationWindow original)
+    {
+        Check(TranslationWindow.Visible.Contains(original) && original.Region == Initial &&
+              original.Labels.Select(l => l.Text).SequenceEqual(new[] { "打开文件", "译文1" }),
+              "original result was hidden, moved or erased prematurely");
+    }
+
+    private static void Commit(TranslationWindow old)
+    {
+        Check(old != View && TranslationWindow.Visible.Contains(old) &&
+              TranslationWindow.Visible.Contains(View) && View.Labels.Length > 0,
+              "old result did not survive until the replacement was painted");
+        TranslationWindow.FinishFrame();
+        Check(old.Closed && TranslationWindow.Visible.SequenceEqual(new[] { View }),
+              "old window was not retired after paint");
+    }
+
+    private static void DwellAndDrift(int dwell)
+    {
+        using var s = Start(dwell);
+        Check(View.Region == Initial, "initial pointer crop");
+        Tick(dwell - 1, new Point(563, 434));
+        Counts(0, 0);
+        Tick(1, new Point(555, 430));
+        Counts(1, 1);
+        Check(Remote.Requests[0].SequenceEqual(new[] { Screen.Sentence }), "dictionary label sent to API");
+        Check(View.Labels.Select(l => l.Text).SequenceEqual(new[] { "打开文件", "译文1" }), "first render");
+        Check(Screen.Reads[0] == Initial, "capture did not use the original anchor");
+        Screen.Sentence = Next;
+        var original = View;
+        int paints = original.Paints.Count;
+        // Test every border, including the inclusive top/left and last interior pixel.
+        foreach (int x in new[] { 320, 799 })
+            foreach (int y in new[] { 270, 589 })
+                Tick(10 * dwell, new Point(x, y));
+        for (int i = 0; i < 3600; i++)
+            Tick(32, new Point(320 + i * 7 % 480, 270 + i * 13 % 320));
+        Tick(3_600_000);
+        Counts(1, 1);
+        OriginalStillVisible(original);
+        Check(TranslationWindow.Created.Count == 1 && original.Follows == 0 && original.Paints.Count == paints,
+              "movement inside a settled result moved or redrew it");
+        Tick(32, Outside);
+        OriginalStillVisible(original);
+        Tick(dwell - 1);
+        Counts(1, 1);
+        Remote.DelayNext = true;
+        Tick(1, new Point(803, 434));
+        Counts(2, 2);
+        Check(Screen.Reads[1] == new Rectangle(560, 270, 480, 320), "outside dwell anchor moved");
+        Tick(40 * dwell);
+        OriginalStillVisible(original);
+        Counts(2, 2);
+        Remote.Complete!();
+        Commit(original);
+        Check(s.Calls == 2 && View.Labels[1].Hit.Text == Next, "new crop not translated");
+        s.Dispose();
+        Tick(5000, new Point(10, 20));
+        Counts(2, 2);
+        Check(TranslationWindow.Created.All(w => w.Closed), "overlay not closed on dispose");
+    }
+
+    private static void LeaveAndReturn()
+    {
+        using var s = Start();
+        Tick(200);
+        var original = View;
+        Screen.Sentence = Next;
+        // Returning even one pixel inside cancels the pending dwell.
+        Tick(32, Outside);
+        Tick(199);
+        Tick(1, new Point(799, 430));
+        Tick(5000);
+        OriginalStillVisible(original);
+        Check(TranslationWindow.Visible.Count() == 1, "abandoned guide remained visible");
+        Counts(1, 1);
+        Tick(32, Outside);
+        Tick(199);
+        Counts(1, 1);
+        Screen.DelayNext = true;
+        Tick(1);
+        Counts(2, 1);
+        Tick(32, Center);
+        Screen.Complete!();
+        Counts(2, 1);
+        OriginalStillVisible(original);
+        Tick(32, new Point(560, 590));
+        Remote.DelayNext = true;
+        Tick(200);
+        Counts(3, 2);
+        Tick(32, Center);
+        Check(Remote.PendingToken.IsCancellationRequested, "returning did not cancel remote work");
+        Remote.Complete!();
+        Tick(2000);
+        Counts(3, 2);
+        OriginalStillVisible(original);
+        Check(TranslationWindow.Visible.Single() == original && Warnings.Count == 0,
+              "stale result or cancellation reported on return");
+    }
+
+    private static void ManualAndPause()
+    {
+        using var s = Start(300, autoMove: false);
+        Tick(120);
+        s.Refresh();
+        Counts(1, 1);
+        var original = View;
+        Tick(1000, Outside);
+        Tick(6000, new Point(-400, 900));
+        Tick(3600000);
+        OriginalStillVisible(original);
+        Check(TranslationWindow.Created.Count == 1, "manual mode followed an outside pointer");
+        Counts(1, 1);
+        Screen.Sentence = Next;
+        s.Refresh();
+        Commit(original);
+        Counts(2, 2);
+        var second = View;
+        s.Refresh();
+        Commit(second);
+        Check(Screen.Reads.All(r => r == Initial), "refresh moved a manually placed translation");
+        Counts(3, 2); // A forced capture can reuse the per-session translation.
+        s.Toggle();
+        Check(s.Paused && View.Opacity == 0, "pause did not hide overlay");
+        Tick(6000);
+        s.Toggle();
+        Tick(2000);
+        Counts(3, 2);
+        Check(!s.Paused && View.Opacity == 1 && View.Labels.Length == 2, "resume lost prior labels");
+    }
+
+    private static void PauseDuringDwell()
+    {
+        using var s = Start(300);
+        Tick(300);
+        var original = View;
+        Screen.Sentence = Next;
+        Tick(32, new Point(850, 900));
+        Tick(260);
+        s.Toggle();
+        Check(!TranslationWindow.Visible.Any(), "pause did not hide all pointer windows");
+        Tick(9000);
+        s.Toggle();
+        OriginalStillVisible(original);
+        Tick(299);
+        Counts(1, 1);
+        Tick(1);
+        Counts(2, 2);
+        Commit(original);
+    }
+
+    private static void EmptyFirstManualAim()
+    {
+        using var s = Start(autoMove: false, beginWithKey: true);
+        Screen.EmptyNext = true;
+        s.ReleaseAim(Center);
+        Counts(1, 0);
+        Tick(32, Outside);
+        Tick(3000);
+        Tick(32, new Point(-600, 640));
+        Tick(6000);
+        Counts(1, 0);
+        Check(TranslationWindow.Visible.All(w => w.Region == Initial && w.Labels.Length == 0),
+              "manual mode followed the pointer after an empty first capture");
+        s.Toggle();
+        s.BeginAim();
+        Check(!s.Paused, "explicit reposition did not resume the paused session");
+        s.ReleaseAim(cursor);
+        Counts(2, 1);
+        Check(View.Region == new Rectangle(-840, 480, 480, 320) && View.Labels.Length == 2,
+              "empty initial manual capture prevented a later reposition");
+    }
+
+    private static void Edges()
+    {
+        using var s = Start();
+        Tick(32, new Point(-1079, -99));
+        Tick(200);
+        Check(Screen.Reads.Single() == new Rectangle(-1080, -100, 480, 320), "negative top left");
+        var first = View;
+        Tick(32, new Point(-1, 1819));
+        Tick(200);
+        Commit(first);
+        Check(Screen.Reads.Last() == new Rectangle(-480, 1500, 480, 320), "secondary bottom right");
+        Check(Session.Around(cursor, new Rectangle(-80, -60, 80, 60), 480, 320)
+            == new Rectangle(-80, -60, 80, 60), "smaller monitor");
+        var second = View;
+        Tick(32, new Point(1, 1439));
+        Tick(200);
+        Commit(second);
+        Check(Screen.Reads.Last() == new Rectangle(0, 1120, 480, 320), "primary bottom left");
+        Counts(3, 1);
+    }
+
+    private static void CrossingScreenSeam()
+    {
+        using var s = Start();
+        Tick(32, new Point(-1, 400));
+        Tick(200);
+        var original = View;
+        Check(original.Region == new Rectangle(-480, 240, 480, 320), "crop spilled across a screen seam");
+        Screen.Sentence = Next;
+        // Two pixels is within the dwell tolerance but outside the translated area.
+        Tick(32, new Point(1, 400));
+        Tick(199);
+        Counts(1, 1);
+        Tick(1);
+        Counts(2, 2);
+        Check(Screen.Reads.Last() == new Rectangle(0, 240, 480, 320), "cross-screen dwell stayed on the old monitor");
+        Commit(original);
+    }
+
+    private static void TapAndRecenter(bool autoMove)
+    {
+        using var s = Start(autoMove: autoMove, beginWithKey: true);
+        Tick(50, new Point(-300, 400));
+        Counts(0, 0);
+        Check(!TranslationWindow.Visible.Any(), "a tap displayed the long-press preview");
+        // Key-up supplies its own point. The previous timer sample may be stale.
+        s.ReleaseAim(Center);
+        Counts(1, 1);
+        var original = View;
+        OriginalStillVisible(original);
+        s.ReleaseAim(Outside);
+        Tick(500, Center);
+        Counts(1, 1);
+        Screen.Sentence = Next;
+        s.BeginAim();
+        Tick(40, new Point(655, 480));
+        OriginalStillVisible(original);
+        Counts(1, 1);
+        s.ReleaseAim(new Point(690, 510));
+        Counts(2, 2);
+        Check(Screen.Reads.Last() == new Rectangle(450, 350, 480, 320) && !View.Aiming,
+              "tap inside the old box did not recenter at the release point");
+        Commit(original);
+        Tick(2000);
+        Counts(2, 2);
+    }
+
+    private static void HoldAndPreview()
+    {
+        using var s = Start();
+        Tick(200);
+        var original = View;
+        Tick(32, Outside);
+        Tick(199);
+        s.BeginAim();
+        Tick(1000);
+        Counts(1, 1);
+        Check(TranslationWindow.Visible.Single() == original, "press did not suspend the pending dwell");
+        s.PreviewAim();
+        var preview = View;
+        Check(preview != original && preview.Aiming && preview.Labels.Length == 0, "missing aim preview");
+        s.BeginAim(); // a repeated keydown must not reset the active preview
+        s.PreviewAim();
+        Tick(4000, new Point(-520, 510));
+        Check(View == preview && preview.Aiming && preview.Region == new Rectangle(-760, 350, 480, 320),
+              "long press did not follow the pointer across monitors");
+        Tick(60000);
+        s.Refresh();
+        Tick(4000);
+        OriginalStillVisible(original);
+        Counts(1, 1);
+        Screen.Sentence = Next;
+        Remote.DelayNext = true;
+        s.ReleaseAim(new Point(1280, 690));
+        Counts(2, 2);
+        Check(!View.Aiming && Screen.Reads.Last() == new Rectangle(1040, 530, 480, 320),
+              "release used the last preview rather than the release point");
+        Tick(4000, Center);
+        Tick(4000);
+        OriginalStillVisible(original);
+        Check(!Remote.PendingToken.IsCancellationRequested, "pointer movement cancelled explicit translation");
+        Counts(2, 2);
+        Remote.Complete!();
+        Commit(original);
+    }
+
+    private static void SupersedeAim(bool delayedOcr)
+    {
+        using var s = Start(autoMove: false);
+        Tick(200);
+        var original = View;
+        Screen.Sentence = Next;
+        Screen.DelayNext = delayedOcr;
+        Remote.DelayNext = !delayedOcr;
+        s.BeginAim();
+        s.ReleaseAim(Outside);
+        Counts(2, delayedOcr ? 1 : 2);
+        var obsolete = View;
+        s.BeginAim();
+        Check(obsolete.Closed, "old provisional region survived the next press");
+        if (!delayedOcr) Check(Remote.PendingToken.IsCancellationRequested, "new aim did not cancel the pending API call");
+        s.PreviewAim();
+        Tick(8000);
+        OriginalStillVisible(original);
+        Screen.Sentence = Third;
+        s.ReleaseAim(new Point(-400, 700));
+        OriginalStillVisible(original);
+        if (delayedOcr) Screen.Complete!();
+        else Remote.Complete!();
+        Counts(3, delayedOcr ? 2 : 3);
+        Check(!delayedOcr || Remote.Requests.All(batch => !batch.Contains(Next)), "stale OCR reached the API");
+        Check(View.Labels.Last().Hit.Text == Third && View.Region == new Rectangle(-640, 540, 480, 320),
+              "latest explicit request stalled behind the cancelled operation");
+        Check(TranslationWindow.Created.SelectMany(w => w.Paints).SelectMany(p => p)
+              .All(c => c.Hit.Text != Next), "superseded text was painted");
+        Commit(original);
+    }
+
+    private enum MissingResult { NoText, BlankTranslation, OcrFailure, ApiFailure }
+
+    private static void PreserveOnMissingResult(MissingResult cause)
+    {
+        using var s = Start();
+        Tick(200);
+        var original = View;
+        Screen.Sentence = Next;
+        Screen.IncludeTerm = false;
+        Screen.EmptyNext = cause == MissingResult.NoText;
+        Screen.FailNext = cause == MissingResult.OcrFailure;
+        Remote.FailNext = cause == MissingResult.ApiFailure;
+        Remote.BlankNext = cause == MissingResult.BlankTranslation;
+        bool failure = cause is MissingResult.OcrFailure or MissingResult.ApiFailure;
+        int calls = cause is MissingResult.BlankTranslation or MissingResult.ApiFailure ? 2 : 1;
+        Tick(32, Outside);
+        Tick(200);
+        TranslationWindow.FinishFrame();
+        Counts(2, calls);
+        Check(Warnings.Count == (failure ? 1 : 0), "unexpected warning count for " + cause);
+        OriginalStillVisible(original);
+        Check(TranslationWindow.Visible.Single() == original, "failed/empty result left a pending overlay");
+        Tick(90000);
+        if (failure)
+        {
+            Tick(32, new Point(1400, 800));
+            Tick(90000);
+        }
+        Counts(2, calls);
+        OriginalStillVisible(original);
+        Screen.Sentence = Third;
+        s.BeginAim();
+        s.ReleaseAim(new Point(1600, 840));
+        Counts(3, calls + 1);
+        Check(View.Labels.Single().Hit.Text == Third, "manual translation did not recover after " + cause);
+        Commit(original);
+    }
+
+    private static void DelayedTranslation(bool online)
+    {
+        using var s = Start(200, online);
+        Remote.DelayNext = true;
+        Tick(200);
+        Counts(1, 1);
+        Check(View.Labels.Single().Text == "打开文件", "dictionary must not wait on remote translation");
+        Screen.Sentence = Next;
+        Tick(32, new Point(800, 900));
+        Check(Remote.PendingToken.IsCancellationRequested == online, "wrong cancellation behavior");
+        Tick(200);
+        int paints = View.Paints.Count;
+        Remote.Complete!();
+        Counts(2, 2);
+        Check(View.Paints.Skip(paints).SelectMany(p => p).All(c => c.Text != "译文1"), "late response repainted old text");
+        Check(View.Labels.Last().Text == "译文2" && View.Labels.Last().Hit.Text == Next, "current translation stalled");
+        Check(s.Calls == (online ? 2 : 0), "remote call counter");
+    }
+
+    private static void DelayedRecognition(bool pause)
+    {
+        using var s = Start();
+        Screen.DelayNext = true;
+        Tick(200);
+        Counts(1, 0);
+        Screen.Sentence = Next;
+        Tick(32, new Point(-420, 480));
+        Tick(200);
+        if (pause) s.Toggle();
+        Screen.Complete!();
+        if (pause)
+        {
+            Counts(1, 0);
+            s.Toggle();
+            Tick(500);
+        }
+        Counts(2, 1);
+        Check(Remote.Requests.Single().Single() == Next, "obsolete OCR sent to translator");
+        Check(View.Paints.SelectMany(p => p).All(c => View.Region.Contains(c.Hit.Bounds)),
+            "obsolete OCR painted at stale coordinates");
+    }
+
+    private static void PausedReply()
+    {
+        using var s = Start();
+        Remote.DelayNext = true;
+        Tick(200);
+        int paints = View.Paints.Count;
+        s.Toggle();
+        Remote.Complete!();
+        Tick(3000);
+        Check(View.Paints.Count == paints && View.Opacity == 0, "paused reply drew on the screen");
+        s.Toggle();
+        Tick(1000);
+        Check(View.Labels.Last().Text == "译文1", "paused response lost on resume");
+        Counts(1, 1);
+        Screen.Sentence = Next;
+        Remote.DelayNext = true;
+        s.Refresh();
+        Counts(2, 2);
+        paints = View.Paints.Count;
+        s.Dispose();
+        Remote.Complete!();
+        Check(View.Closed && View.Paints.Count == paints, "reply updated a closed window");
+    }
+
+    // Each synthetic read has one dictionary term and one phrase. Check the
+    // combined, screen-clipped result without relying on window creation order.
+    private static void VisibleBatches(params (int Read, int Reply)[] batches)
+    {
+        TranslationWindow.FinishFrame();
+        var visible = TranslationWindow.VisibleLabels.Select(c => (c.Text, c.Hit.Bounds.Location)).ToList();
+        foreach (var (read, reply) in batches)
+        {
+            var area = Screen.Reads[read - 1];
+            Check(visible.Remove(("打开文件", new Point(area.X + 10, area.Y + 12))),
+                  $"dictionary label from capture {read} was missing or misplaced");
+            Check(visible.Remove(($"译文{reply}", new Point(area.X + 10, area.Y + 46))),
+                  $"translation {reply} from capture {read} was missing or misplaced");
+        }
+        Check(visible.Count == 0, "unexpected stale or duplicate labels: " + string.Join(", ", visible));
+    }
+
+    private static void Aim(Session session, Point point, string sentence)
+    {
+        Screen.Sentence = sentence;
+        session.BeginAim();
+        cursor = point;
+        session.ReleaseAim(point);
+    }
+
+    private static void ToggleKeep()
+    {
+        Check(!new Settings(200).KeepTranslations, "keeping translations should be opt-in");
+        using var s = Start();
+        Tick(200);
+        Aim(s, LeftMonitor, Next);
+        VisibleBatches((2, 2));
+        Check(s.DetachRetained() == null, "history transferred when keeping was disabled");
+        s.SetKeep(true);
+        Aim(s, FarRight, Third);
+        VisibleBatches((2, 2), (3, 3));
+        s.SetKeep(true);
+        s.Toggle();
+        VisibleBatches();
+        s.Toggle();
+        VisibleBatches((2, 2), (3, 3));
+        Counts(3, 3);
+        s.SetKeep(false);
+        VisibleBatches((3, 3));
+        s.SetKeep(true);
+        VisibleBatches((3, 3));
+        Aim(s, Center, Fourth);
+        VisibleBatches((3, 3), (4, 4));
+        s.SetKeep(false);
+        VisibleBatches((4, 4));
+        Counts(4, 4);
+    }
+
+    private static void RetainAcrossScreens()
+    {
+        using var s = Start(keep: true, fontPercent: 145);
+        Tick(200);
+        Screen.Sentence = Next;
+        Tick(32, LeftMonitor);
+        Tick(200);
+        VisibleBatches((1, 1), (2, 2));
+        Aim(s, FarRight, Third);
+        VisibleBatches((1, 1), (2, 2), (3, 3));
+        Check(TranslationWindow.Visible.All(w => w.FontPercent == 145),
+              "the pointer or a retained overlay ignored the chosen font size");
+        // Replace the first screen position without evicting unrelated labels on either screen.
+        Aim(s, Center, Fourth);
+        VisibleBatches((2, 2), (3, 3), (4, 4));
+        Aim(s, new Point(Center.X + 2, Center.Y + 1), Fifth);
+        VisibleBatches((2, 2), (3, 3), (5, 5));
+        s.Refresh();
+        VisibleBatches((2, 2), (3, 3), (6, 5));
+        Counts(6, 5);
+        s.Toggle();
+        VisibleBatches();
+        s.Toggle();
+        VisibleBatches((2, 2), (3, 3), (6, 5));
+        s.SetKeep(false);
+        VisibleBatches((6, 5));
+        s.Dispose();
+        Check(TranslationWindow.Created.All(w => w.Closed), "a retained window survived session disposal");
+    }
+
+    private static void EditDisplayDuringTranslation()
+    {
+        using var s = Start(keep:true);
+        Tick(200);
+        Aim(s, LeftMonitor, Next);
+        VisibleBatches((1,1), (2,2));
+        Remote.DelayNext = true;
+        Aim(s, FarRight, Third);
+        s.EditDisplay(true);
+        Remote.Complete!();
+        Tick(800,Center);
+        Tick(800);
+        Counts(3,3);
+        VisibleBatches((1,1), (2,2));
+        s.SetFontPercent(117);
+        s.EditDisplay(false);
+        VisibleBatches((1,1), (2,2), (3,3));
+        Check(TranslationWindow.Visible.All(w=>w.FontPercent==117), "changing size skipped an active or retained layer");
+        s.Clear();
+        s.EditDisplay(true);
+        s.SetFontPercent(110);
+        s.EditDisplay(false);
+        Tick(800);
+        Tick(800);
+        Counts(3,3);
+        VisibleBatches();
+        Check(s.Paused,"closing display options resumed a cleared session");
+    }
+
+    private static void ChangeOrientation()
+    {
+        using var s=Start(keep:true);
+        Tick(200);
+        Counts(1,1);
+        s.EditDisplay(true);
+        cursor=LeftMonitor;
+        Screen.Sentence=Next;
+        s.SetRecognition(2,true);
+        Tick(500);
+        Counts(1,1);
+        VisibleBatches((1,1));
+        s.EditDisplay(false);
+        Counts(2,2);
+        VisibleBatches((2,2));
+        Check(Screen.LastOrientation==2 && Screen.Reads.Last()==Initial, "orientation changed the target instead of the reading direction");
+        s.Clear();
+        s.EditDisplay(true);
+        s.SetRecognition(4,false);
+        s.EditDisplay(false);
+        Tick(400);
+        Counts(2,2);
+        VisibleBatches();
+        Aim(s,LeftMonitor,Third);
+        Counts(3,3);
+        Check(Screen.LastOrientation==4,"new direction failed to apply after pause");
+        Check(!Screen.LastEnhancement,"disabled enhancement was not applied");
+        s.SetRecognition(4,true);
+        Counts(4,3);
+        Check(Screen.LastEnhancement,"changing only small-text enhancement did not refresh a static frame");
+        var lastBox = Screen.Reads.Last();
+        s.EditDisplay(true);
+        s.SetRecognition(4,true,8);
+        Counts(4,3);
+        s.EditDisplay(false);
+        Counts(5,3);
+        Check(Screen.LastScale==8 && Screen.Reads.Last()==lastBox,"zoom changed the pointer target");
+        s.SetRecognition(4,true,8);
+        Counts(5,3);
+        s.SetRecognition(4,true,0);
+        Counts(6,3);
+        Check(Screen.LastScale==0,"failed to restore automatic OCR after 8x");
+    }
+
+    private static void TransferAcrossModes()
+    {
+        using var pointer = Start(keep: true);
+        Tick(200);
+        Aim(pointer, LeftMonitor, Next);
+        VisibleBatches((1, 1), (2, 2));
+        var previous = TranslationWindow.VisibleLabels.ToArray();
+        var history = pointer.DetachRetained();
+        Check(history?.Count == 4, "mode switch omitted the current pointer translation");
+        pointer.Dispose();
+        var settings = new Settings(200) { KeepTranslations = true };
+        var area = Session.Around(FarRight, new Rectangle(0, 0, 2560, 1440), 480, 320);
+        using var fixedSession = new Session(area, settings);
+        fixedSession.AttachRetained(history!);
+        Screen.Sentence = Third;
+        fixedSession.Start();
+        TranslationWindow.FinishFrame();
+        var all = TranslationWindow.VisibleLabels.ToArray();
+        Check(all.Length == 6 && previous.All(all.Contains) && all.Count(c => area.Contains(c.Hit.Bounds)) == 2,
+              "switching to a fixed selection lost or duplicated previous batches");
+        var nextHistory = fixedSession.DetachRetained();
+        Check(nextHistory?.Count == 6, "mode switch omitted the latest fixed selection");
+        fixedSession.Dispose();
+        using var resumed = new Session(settings, () => cursor);
+        resumed.AttachRetained(nextHistory!);
+        resumed.Start(beginWithKey: true);
+        Aim(resumed, Center, Fourth);
+        TranslationWindow.FinishFrame();
+        var replaced = TranslationWindow.VisibleLabels.ToArray();
+        Check(replaced.Length == 6 && replaced.Any(c => c.Hit.Text == Fourth) &&
+              all.Where(c => !Initial.Contains(c.Hit.Bounds)).All(replaced.Contains),
+              "a pointer replacement after a mode switch overlapped old text or erased unrelated labels");
+        resumed.Clear();
+        VisibleBatches();
+        Check(resumed.DetachRetained() == null, "cleared history was transferred to another mode");
+    }
+
+    private enum PendingStage { Recognition, Online, Offline }
+
+    private static void ClearWhilePending(PendingStage stage)
+    {
+        using var s = Start(online: stage != PendingStage.Offline, keep: true);
+        Tick(200);
+        Aim(s, LeftMonitor, Next);
+        VisibleBatches((1, 1), (2, 2));
+        Screen.DelayNext = stage == PendingStage.Recognition;
+        Remote.DelayNext = stage != PendingStage.Recognition;
+        Aim(s, FarRight, Third);
+        int calls = stage == PendingStage.Recognition ? 2 : 3;
+        Counts(3, calls);
+        VisibleBatches((1, 1), (2, 2));
+        s.Clear();
+        Check(s.Paused, "clear did not pause pointer recognition");
+        Check(s.DetachRetained() == null, "cleared history stayed attached during a pending request");
+        VisibleBatches();
+        if (stage == PendingStage.Online)
+            Check(Remote.PendingToken.IsCancellationRequested, "clear did not cancel the active online request");
+        int paints = TranslationWindow.Created.Sum(w => w.Paints.Count);
+        if (stage == PendingStage.Recognition) Screen.Complete!();
+        else Remote.Complete!();
+        Tick(9000, Center);
+        Tick(9000);
+        VisibleBatches();
+        Counts(3, calls);
+        Check(Warnings.Count == 0 && TranslationWindow.Created.Sum(w => w.Paints.Count) == paints,
+              "late completion repainted or raised a warning after clear");
+        if (stage == PendingStage.Online)
+        {
+            Screen.Sentence = Fourth;
+            s.Refresh();
+        }
+        else Aim(s, Center, Fourth);
+        Check(!s.Paused, "refresh or positioning did not restart a cleared session");
+        Counts(4, calls + 1);
+        VisibleBatches((4, calls + 1));
+    }
+
+    private static void ClearDuringPreview()
+    {
+        using var s = Start(keep: true);
+        Tick(200);
+        Aim(s, LeftMonitor, Next);
+        // A previous window is still waiting for its compositor callback.
+        s.BeginAim();
+        s.PreviewAim();
+        Tick(400, FarRight);
+        s.Clear();
+        s.ReleaseAim(FarRight);
+        Tick(9000);
+        Check(s.Paused, "the key-up of a cancelled preview resumed capture");
+        VisibleBatches();
+        Counts(2, 2);
+        Aim(s, FarRight, Third);
+        VisibleBatches((3, 3));
+        Counts(3, 3);
+    }
+
+    private static void RefreshBeforeClearedCaptureFinishes()
+    {
+        using var s = Start(keep: true);
+        Tick(200);
+        Screen.DelayNext = true;
+        Aim(s, LeftMonitor, Next);
+        s.Clear();
+        Screen.Sentence = Third;
+        cursor = FarRight;
+        s.Refresh(); // explicit request while an obsolete OCR task is still in flight
+        Screen.Complete!();
+        Counts(3, 2);
+        VisibleBatches((3, 2));
+        Check(Screen.Reads.Last().Contains(FarRight) && Remote.Requests.Last().Single() == Third,
+              "explicit refresh was replaced by the cleared OCR result");
+    }
+
+    private static void FindAcrossScreens()
+    {
+        using var s = Start(keep:true);
+        Tick(200);
+        Aim(s, LeftMonitor, Next);
+        TranslationWindow.FinishFrame();
+        s.EditDisplay(true);
+        Tick(4000,FarRight);
+        var matched = s.Search(" oPEn ");
+        Check(matched.Length == 2 && matched.SequenceEqual(s.Search("打开文件")),
+            "bilingual search omitted a retained or current label");
+        Check(matched[0].Hit.Bounds.Top < matched[1].Hit.Bounds.Top && matched[1].Hit.Bounds.Left < 0,
+            "search order or negative monitor coordinates lost");
+        Check(s.Search("译文1").Single().Hit.Text.Contains("kite") && s.Search("TRAIN").Single().Text=="译文2",
+            "search did not preserve both sides");
+        Check(s.Search("  ").Length==0 && s.Search("missing").Length==0,"empty and unknown searches");
+        Counts(2,2);
+        s.EditDisplay(false);
+        s.SetKeep(false);
+        Check(s.Search("打开").Length==1 && s.Search("kite").Length==0, "search returned a cached invisible item");
+        s.Clear();
+        Check(!s.HasCaptions && s.Search("打开").Length==0,"search returned cleared labels");
+    }
+
+    private static void EmptyFixedFrame(Rectangle area)
+    {
+        using var s = StartFixed(area);
+        Counts(1, 1);
+        VisibleBatches((1, 1));
+        Check(TranslationWindow.Visible.All(w => w.FontPercent == 130), "fixed overlay ignored the font size");
+        Screen.EmptyNext = true;
+        Tick(750);
+        Counts(2, 1);
+        VisibleBatches((1, 1));
+        Screen.EmptyNext = true;
+        s.Refresh();
+        Counts(3, 1);
+        VisibleBatches((1, 1));
+        Screen.Sentence = Next;
+        Tick(750);
+        VisibleBatches((4, 2));
+        s.Clear();
+        Check(s.Paused, "clear did not pause fixed capture");
+        Tick(10000);
+        Counts(4, 2);
+        VisibleBatches();
+        Screen.Sentence = Third;
+        s.Refresh();
+        Check(!s.Paused, "refresh did not restart fixed capture");
+        Counts(5, 3);
+        VisibleBatches((5, 3));
+        Screen.EmptyNext = true;
+        Tick(750);
+        VisibleBatches((5, 3));
+        s.SetKeep(false);
+        VisibleBatches();
+    }
+
+    public static int Main()
+    {
+        DwellAndDrift(200);
+        DwellAndDrift(300);
+        LeaveAndReturn();
+        ManualAndPause();
+        EmptyFirstManualAim();
+        PauseDuringDwell();
+        Edges();
+        CrossingScreenSeam();
+        TapAndRecenter(true);
+        TapAndRecenter(false);
+        HoldAndPreview();
+        SupersedeAim(true);
+        SupersedeAim(false);
+        foreach (var cause in Enum.GetValues<MissingResult>()) PreserveOnMissingResult(cause);
+        DelayedTranslation(true);
+        DelayedTranslation(false);
+        PausedReply();
+        DelayedRecognition(false);
+        DelayedRecognition(true);
+        ToggleKeep();
+        RetainAcrossScreens();
+        FindAcrossScreens();
+        EditDisplayDuringTranslation();
+        ChangeOrientation();
+        TransferAcrossModes();
+        foreach (var stage in Enum.GetValues<PendingStage>()) ClearWhilePending(stage);
+        ClearDuringPreview();
+        RefreshBeforeClearedCaptureFinishes();
+        EmptyFixedFrame(Initial);
+        EmptyFixedFrame(new Rectangle(0, 0, 2560, 1440));
+        Console.WriteLine($"Pointer session: {assertions} assertions passed (virtual time, no desktop or network).");
+        return 0;
+    }
+}
