@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\src\MixedText.cs" />
     <Compile Include="..\..\src\TranslationCache.cs;..\..\src\Settings.cs;..\..\src\HotAction.cs;..\..\src\Translation.cs" />
     <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv"/>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />

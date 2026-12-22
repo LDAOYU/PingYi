@@ -1,0 +1,7 @@
+<Project>
+  <!-- ScreenReader includes the mixed-language branch even in the tests for Windows OCR. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\Auto*.cs"/>
+  </ItemGroup>
+  <Import Project="..\src\AutoOcr.props" />
+</Project>

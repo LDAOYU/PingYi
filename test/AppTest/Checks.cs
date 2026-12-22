@@ -85,7 +85,8 @@ internal static class Checks
         using var fs=File.Create(Path.Combine("build","search-hit.png"));
         encoder.Save(fs);
     }
-    static async Task<string> RespondLocal(TcpListener listener,string payload)
+    static Task<string> RespondLocal(TcpListener listener,string payload) => RespondLocal(listener,_=>payload);
+    static async Task<string> RespondLocal(TcpListener listener,Func<string,string> respond)
     {
         using var tcp=await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
         using var stream=tcp.GetStream();
@@ -96,6 +97,7 @@ internal static class Checks
             if(h.StartsWith("Content-Length: "))len=int.Parse(h.Split(' ')[1]);
         var body=new char[len];
         if(len>0)await reader.ReadBlockAsync(body.AsMemory());
+        string payload=respond(new string(body));
         await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n"+payload));
         return line+"\n"+new string(body);
     }
@@ -166,6 +168,92 @@ internal static class Checks
                 Assert(caption.TargetLanguage=="en" && session.Calls==1-run && session.LocalHits==run &&
                     !listener.Pending() && Native.WindowFromPoint(new System.Drawing.Point(hit.X+hit.Width/2,hit.Y+hit.Height/2))==
                     new WindowInteropHelper(demo).Handle,"English overlay keeps Chinese button clickable, second run reuses cache");
+            }
+        }
+        finally { demo.Close(); }
+    }
+
+    static async Task TestMixedScreen(Settings settings,TcpListener listener)
+    {
+        var expected=new Dictionary<string,string> {
+            ["설정"]="设置", ["ファイルを開く"]="打开文件", ["파일 열기"]="打开文件", ["バックアップ"]="备份",
+            ["저장 중입니다"]="正在保存", ["Automatic backup"]="自动备份", ["저장"]="保存", ["キャンセル"]="取消"
+        };
+        string[] input=Array.Empty<string>();
+        string Answer(string request)
+        {
+            using var doc=JsonDocument.Parse(request);
+            var messages=doc.RootElement.GetProperty("messages");
+            Assert(messages[0].GetProperty("content").GetString()!.Contains("each string independently"),
+                "Mixed languages share one prompt without a detection request");
+            input=JsonSerializer.Deserialize<string[]>(messages[1].GetProperty("content").GetString()!)!;
+            var content=JsonSerializer.Serialize(input.Select(s=>expected.GetValueOrDefault(s,"未匹配")));
+            return JsonSerializer.Serialize(new { choices=new[]{new{message=new{content}}} });
+        }
+        static BitmapImage Load(string name) => new(new Uri(Path.GetFullPath(Path.Combine("build",name+".png"))));
+        var image=Load("auto-mixed");
+        var bounds=Forms.Screen.PrimaryScreen!.Bounds;
+        var area=new Area(bounds.Left+(bounds.Width-image.PixelWidth)/2,bounds.Top+(bounds.Height-image.PixelHeight)/2,
+            image.PixelWidth,image.PixelHeight);
+        var demo=new DemoSurface(area) {Fixture=image};
+        demo.Open();
+        var root=Path.Combine(Settings.Root,"mixed-cache");
+        var config=settings with { Refresh=0 };
+        async Task Settle(Session session)
+        {
+            for (int i=0;i<220 && (Get<bool>(session,"reading") || Get<bool>(session,"translating"));i++) await Task.Delay(40);
+            await Task.Delay(120);
+            Assert(!Get<bool>(session,"reading") && !Get<bool>(session,"translating"),"Mixed OCR completed");
+        }
+        try
+        {
+            await Task.Delay(180);
+            Native.DwmFlush();
+            using (var disk=new TranslationCache(root))
+            using (var session=new Session(area,config,disk))
+            {
+                session.Error+=message=>Assert(false,message);
+                var reply=RespondLocal(listener,Answer);
+                session.Start();
+                await reply;
+                await Settle(session);
+                Console.WriteLine("Mixed OCR request "+string.Join(" | ",input));
+                Assert(session.Calls==1 && input.Length==expected.Count && input.ToHashSet().SetEquals(expected.Keys),
+                    "Only eight distinct English, Japanese and Korean misses, no Chinese or glossary text");
+                var overlay=Application.Current.Windows.OfType<TranslationWindow>().Single();
+                var labels=Get<IReadOnlyList<Caption>>(overlay,"labels");
+                Assert(labels.Count==12 && labels.Count(c=>c.Text=="云同步")==2 &&
+                    labels.Count(c=>c.Hit.Text=="ファイルを開く" && c.Text=="打开文件")==2 &&
+                    labels.All(c=>c.Hit.Text is not ("本地文件" or "已经是中文" or "取消")),
+                    "Duplicate labels at different places, Chinese originals remain uncovered");
+                Snap("auto-overlay",demo,overlay);
+                session.Refresh();
+                await Settle(session);
+                Assert(session.Calls==1 && !listener.Pending(),"Unchanged mixed frame makes no HTTP requests");
+                expected["저장 완료"]="保存完成";
+                demo.Fixture=Load("auto-changed");
+                demo.InvalidateVisual();
+                await Task.Delay(180);
+                Native.DwmFlush();
+                reply=RespondLocal(listener,Answer);
+                session.Refresh();
+                await reply;
+                await Settle(session);
+                Assert(session.Calls==2 && input.SequenceEqual(new[]{"저장 완료"}) && session.Search("保存完成").Length==1,
+                    "Only the changed Korean label reaches the second request");
+            }
+            await Task.Delay(150);
+            using var reopened=new TranslationCache(root);
+            using var next=new Session(area,config,reopened);
+            next.Start();
+            await Settle(next);
+            Assert(next.Calls==0 && next.LocalHits==8 && !listener.Pending() && next.Search("保存完成").Length==1,
+                "Mixed screen reopened with eight unique persistent hits and zero requests");
+            foreach (string text in new[]{"ファイルを開く","저장 완료","Automatic backup"})
+            {
+                var manual=TranslationCache.Scope(config with {Language=MixedText.Source(text)});
+                var hits=await reopened.LookupAsync(manual,new[]{text},reopened.Generation);
+                Assert(hits.GetValueOrDefault(text)==expected[text],"Mixed cache shared with "+MixedText.Source(text));
             }
         }
         finally { demo.Close(); }
@@ -258,11 +346,20 @@ internal static class Checks
                     Settings.Load().EnglishSource,"Unavailable OCR swap is explained and preserves selections");
             }
             panel.TargetList.SelectedIndex=Target("zh-Hans");
+            panel.LanguageList.SelectedIndex=0;
+            Press(panel.Original);
+            await Task.Delay(150);
+            Assert(Settings.Load().Language=="auto" && !panel.SwapButton.IsEnabled &&
+                panel.Open.Text=="ファイルを開く" && panel.Privacy.Text.Contains("跳过中文") && !listener.Pending(),
+                "Panel saves auto mode, previews mixed text locally, and disables swap");
+            Snap("auto-panel",panel);
+            await TestMixedScreen(Settings.Load(),listener);
             panel.EngineList.SelectedIndex=0;
             panel.Close();
             panel=new MainWindow();
             panel.Show();
             Assert(panel.EngineList.SelectedIndex==0 && panel.OnlineName.Text==model.Model &&
+                panel.LanguageList.SelectedIndex==0 && panel.Privacy.Text.Contains("离线只翻译英语") &&
                 !listener.Pending(),"Switching back to offline survives restart and keeps the saved model");
         }
         finally

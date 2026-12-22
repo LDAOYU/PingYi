@@ -1119,6 +1119,52 @@ internal static class Program
             "a longer translation was not saved or failed to reopen");
     }
 
+    private static void MixedLanguages()
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var auto = new Settings(200) {Language="auto"};
+        var en=Row(Initial,0,Next);
+        var ja=Row(Initial,1,"ファイルを開く");
+        var ko=Row(Initial,2,"저장 중입니다");
+        var zh=Row(Initial,3,"已经是中文");
+        var term=Row(Initial,4,"Open File");
+        var repeated=Row(Initial,5,ja.Text);
+        var mixed=Row(Initial,6,"检查 API 设置");
+        var traditional=Row(Initial,7,"繁體中文");
+        using (var s=CachedSession(storage,auto,false,en,ja,ko,zh,term,repeated,mixed,traditional))
+        {
+            RequestedOnce(s,en.Text,ja.Text,ko.Text);
+            Check(s.Calls==1 && View.Labels.Count(c=>c.Hit.Text==ja.Text)==2 && s.Search("打开文件").Length==1,
+                "Mixing languages did not yield one batch, two repeated captions and a local glossary hit");
+            Screen.Frame = new[] { zh,term,repeated,ko,en,ja,mixed,traditional };
+            Tick(750);
+            RequestedOnce(s,en.Text,ja.Text,ko.Text);
+            Check(s.Search(zh.Text).Length==0 && s.Search(mixed.Text).Length==0,"Chinese content was overlaid");
+        }
+        using (var s=CachedSession(storage,auto,true,en,ja,ko,zh))
+            Check(s.Calls==0 && s.LocalHits==3,"Pointer did not reuse persisted mixed-language hits");
+        using (var s=CachedSession(storage,auto with { Language="ja-JP" },false,ja))
+            Check(s.Calls==0 && s.LocalHits==1,"Japanese manual setting did not reuse auto cache");
+        using (var s=CachedSession(storage,auto with { Online=false },false,en,ja,ko,zh,term))
+            Check(s.Calls==0 && Remote.Requests.Last().SequenceEqual(new[]{Next}) && View.Labels.Length==2,
+                "Offline mixed mode should only send English to the local translator");
+        using (var s=CachedSession(storage,auto with { TargetLanguage="ko" },false,en,ja,ko,zh))
+            Check(Remote.Requests.Last().SequenceEqual(new[]{Next,ja.Text,zh.Text}),
+                "Korean target did not skip Korean input, or skipped other source languages");
+        using (var s=CachedSession(storage,auto,false,zh,mixed,traditional))
+            Check(s.Calls==0 && !s.HasCaptions,"Chinese-only screen triggered a request or caption");
+        foreach (bool pointer in new[]{false,true})
+        {
+            using var s=CachedSession(storage,auto with {KeepTranslations=true},pointer,ja);
+            Check(s.HasCaptions && s.Calls==0,"Previously translated foreign label was not reused");
+            Screen.Frame=new[]{ja with { Text="已经切换到中文" }};
+            s.Refresh();
+            Check(!s.HasCaptions && !TranslationWindow.VisibleLabels.Any() && s.Calls==0,
+                "A previous caption covered the new Chinese text after a refresh");
+        }
+    }
+
     private static void PersistenceDisabled()
     {
         Reset();
@@ -1327,6 +1373,7 @@ internal static class Program
         ReuseAcrossSessions(true);
         ReuseAcrossSessions(false);
         LanguagePairs();
+        MixedLanguages();
         PersistenceDisabled();
         ClearPersistentDuringRequest();
         ChangePersistenceDuringRequest(true, false);

@@ -1,0 +1,17 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.22.1" />
+    <OcrFile Include="det.onnx;ch.onnx;ch.txt;ko.onnx;ko.txt;NOTICE.txt;LICENSE-Apache-2.0.txt" />
+    <Content Include="@(OcrFile->'$(MSBuildThisFileDirectory)..\ocr\dist\%(Identity)')"
+             Link="ocr\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true"/>
+  </ItemGroup>
+  <Target Name="OmitOnnxLinkLibraries" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="'%(ResolvedFileToPublish.Extension)' == '.lib' and
+          ('%(ResolvedFileToPublish.Filename)' == 'onnxruntime' or '%(ResolvedFileToPublish.Filename)' == 'onnxruntime_providers_shared')" />
+    </ItemGroup>
+  </Target>
+</Project>

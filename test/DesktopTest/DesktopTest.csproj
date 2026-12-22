@@ -9,6 +9,7 @@
     <ApplicationManifest>..\..\src\app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\src\MixedText.cs" />
     <Compile Include="..\..\src\ScreenCache.cs" />
     <Compile Include="..\..\src\Oriented*.cs" />
     <Compile Include="..\..\src\CaptionPainter.cs"/>
@@ -17,4 +18,5 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv" />
   </ItemGroup>
+  <Import Project="..\LinkedOcr.props" />
 </Project>

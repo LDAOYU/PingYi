@@ -59,7 +59,16 @@ internal sealed class TranslationCache : IDisposable
 
     internal Task<int> CountAsync() => Enqueue(() => Load().Count);
 
-    internal Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation)
+    // Mixed mode shares the manual language partitions, but still performs
+    // a single disk lookup and one encrypted write per translation batch.
+    private static string CacheKey(string scope, string text, IReadOnlyDictionary<string,string>? sources)
+    {
+        if (sources is {Count:>0} && sources.TryGetValue(MixedText.Source(text),out var detected)) scope=detected;
+        return Digest(scope+text);
+    }
+
+    internal Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation,
+        IReadOnlyDictionary<string,string>? sources = null)
         => Enqueue(() =>
         {
             var found = new Dictionary<string,string>(StringComparer.Ordinal);
@@ -67,12 +76,13 @@ internal sealed class TranslationCache : IDisposable
             var saved = Load();
             if (saved.Count != 0)
                 foreach (var text in originals)
-                    if (saved.TryGetValue(Digest(scope+text),out var translation))
+                    if (saved.TryGetValue(CacheKey(scope,text,sources),out var translation))
                         found[text] = translation;
             return found;
         });
 
-    internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation)
+    internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation,
+        IReadOnlyDictionary<string,string>? sources = null)
         => Enqueue(() =>
         {
             if (generation != Generation || translations.Count == 0) return false;
@@ -82,7 +92,7 @@ internal sealed class TranslationCache : IDisposable
             {
                 if (string.IsNullOrWhiteSpace(original) || string.IsNullOrWhiteSpace(translation) ||
                     original == translation || translation.Length > 650) continue;
-                var key = Digest(scope+original);
+                var key = CacheKey(scope,original,sources);
                 if (saved.TryGetValue(key,out var old) && old == translation) continue;
                 next ??= new Dictionary<string,string>(saved,StringComparer.Ordinal);
                 next[key] = translation;

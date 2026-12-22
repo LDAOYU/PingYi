@@ -1,6 +1,8 @@
 param([switch] $Zip)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+python -X utf8 (Join-Path $root 'ocr\build.py') --verify
+if ($LASTEXITCODE -ne 0) { throw '请运行 python -X utf8 .\ocr\build.py 准备混合识别模型。' }
 $out = Join-Path $root '便携版'
 $offline = Join-Path $root 'localmt\dist\offline'
 if (!(Test-Path -LiteralPath (Join-Path $offline 'translate.exe'))) {

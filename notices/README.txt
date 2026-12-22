@@ -2,6 +2,22 @@
 
 本目录保存主程序所用组件的许可证和随附声明。各组件分别适用其原有许可。
 离线翻译引擎及模型的来源和许可请见 offline/NOTICE.txt 与 offline/licenses/。
+自动识别所用 PP-OCRv5 模型的来源和许可请见 ocr/NOTICE.txt 与 ocr/LICENSE-Apache-2.0.txt。
+
+自动识别运行时
+
+Microsoft.ML.OnnxRuntime 1.22.1 与 Microsoft.ML.OnnxRuntime.Managed 1.22.1
+https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.22.1
+https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Managed/1.22.1
+两个包的 MIT 许可和第三方声明逐字节相同，共用以下原文件。
+Microsoft.ML.OnnxRuntime-1.22.1-LICENSE.txt
+Microsoft.ML.OnnxRuntime-1.22.1-ThirdPartyNotices.txt
+
+System.Numerics.Tensors 9.0.0
+https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0
+原包的 LICENSE.TXT 与 Microsoft.NETCore.App.Runtime.win-x64-8.0.29-LICENSE.txt 相同。
+另附 System.Numerics.Tensors-9.0.0-THIRD-PARTY-NOTICES.txt。
+托管接口间接引用 System.Memory 4.5.5，Windows x64 便携版使用 .NET 8 运行时提供的 System.Memory.dll。
 
 .NET 运行时与桌面框架
 

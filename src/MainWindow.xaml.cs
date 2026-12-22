@@ -42,6 +42,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         MaxHeight = Math.Max(400,SystemParameters.WorkArea.Height - 20);
         var installed = ScreenReader.Languages();
+        tags.Add(MixedText.Auto);
+        LanguageList.Items.Add("自动识别 · 中英日韩");
         foreach (var (tag,name) in installed)
         {
             tags.Add(tag);
@@ -54,7 +56,7 @@ public partial class MainWindow : Window
         int original = tags.FindIndex(tag => tag.Equals(config.Language,StringComparison.OrdinalIgnoreCase));
         if (original < 0 && TranslationLanguage.Match(config.Language) is { } saved)
             original = tags.FindIndex(tag => TranslationLanguage.Match(tag) == saved);
-        LanguageList.SelectedIndex = tags.Count == 0 ? -1 : Math.Max(0, original);
+        LanguageList.SelectedIndex = Math.Max(0,original);
         IntervalList.SelectedIndex = Math.Clamp(config.Refresh,0,3);
         StyleList.SelectedIndex = Math.Clamp(config.Style,0,2);
         EngineList.SelectedIndex = config.Online ? 1 : 0;
@@ -119,7 +121,6 @@ public partial class MainWindow : Window
             (HotAction.SwapLanguages,SwapButton),(HotAction.Engine, EngineList),
             (HotAction.Interval,IntervalList), (HotAction.Background,StyleList));
         ShowKeys();
-        if (tags.Count == 0) Tell("未找到 OCR。请在 Windows 语言选项里安装原文语言的文字识别功能。");
     }
 
     private void ShowKeys()
@@ -408,7 +409,8 @@ public partial class MainWindow : Window
 
     private string? LanguageProblem()
     {
-        if (tags.Count == 0) return "请先安装 Windows 原文语言的文字识别功能。";
+        if (config.Language == MixedText.Auto)
+            return !config.Online && config.TargetLanguage!="zh-Hans" ? "离线仅支持英语译为简体中文。其他语言请选择在线模型。" : null;
         if (TranslationLanguage.Match(config.Language)?.Tag == config.TargetLanguage)
             return "原文和译文语言相同，请选择不同的语言。";
         if (!config.Online && !config.EnglishToSimplified)
@@ -419,6 +421,8 @@ public partial class MainWindow : Window
     private void UpdatePrivacy()
     {
         bool online = config.Online;
+        bool auto = config.Language==MixedText.Auto;
+        SwapButton.IsEnabled = !auto;
         EngineTitle.Text = online ? "翻译引擎 · 在线" : "翻译引擎";
         UpdateEngineTip();
         PrivacyIcon.Text = online ? "\uE774" : "\uE72E";
@@ -428,6 +432,15 @@ public partial class MainWindow : Window
         {
             try { Remote.Validate(config); }
             catch (InvalidOperationException ex) { Privacy.Text = "已选在线翻译。" + ex.Message; return; }
+        }
+        if (auto)
+        {
+            string skip = config.TargetLanguage is "zh-Hans" or "zh-Hant" ? "中文" : "目标语言";
+            Privacy.Text = online
+                ? $"本机逐行识别，跳过{skip}。仅发送未命中的文字，在线翻译可能计费。"
+                : "离线只翻译英语，中文保持原样。要同时翻译日语和韩语，请选择在线模型。";
+            if (!config.PersistCache) Privacy.Text += "本地翻译缓存已关闭。";
+            return;
         }
         Privacy.Text = (online
             ? "仅向所选接口发送待译文字，可能计费。"
@@ -449,15 +462,19 @@ public partial class MainWindow : Window
     private void UpdateDemo()
     {
         var source = TranslationLanguage.Match(config.Language) ?? TranslationLanguage.Match("en")!;
-        var language = showTranslation ? TranslationLanguage.Choices[TargetList.SelectedIndex] : source;
-        NewButton.Tag = source.NewProject;
-        OpenButton.Tag = source.OpenFile;
-        SaveButton.Tag = source.SaveAs;
-        New.Text = language.NewProject;
-        Open.Text = language.OpenFile;
-        Save.Text = language.SaveAs;
-        var face = CaptionPainter.FontFor(language.Tag).FontFamily;
-        New.FontFamily = Open.FontFamily = Save.FontFamily = face;
+        var target = TranslationLanguage.Choices[TargetList.SelectedIndex];
+        var ja = config.Language==MixedText.Auto ? TranslationLanguage.Match("ja")! : source;
+        var ko = config.Language==MixedText.Auto ? TranslationLanguage.Match("ko")! : source;
+        void Example(Button button,TextBlock label,TranslationLanguage from,string original,string translated)
+        {
+            button.Tag = original;
+            bool translate = showTranslation && (config.Language!=MixedText.Auto || config.Online || from.Tag=="en");
+            label.Text = translate ? translated : original;
+            label.FontFamily = CaptionPainter.FontFor(translate ? target.Tag : from.Tag).FontFamily;
+        }
+        Example(NewButton,New,source,source.NewProject,target.NewProject);
+        Example(OpenButton,Open,ja,ja.OpenFile,target.OpenFile);
+        Example(SaveButton,Save,ko,ko.SaveAs,target.SaveAs);
         foreach (var b in new[]{Original,Translated})
         {
             bool selected = (b == Translated) == showTranslation;
@@ -490,6 +507,7 @@ public partial class MainWindow : Window
             config = form.Result;
             UpdateConfigLabels();
             EngineList.SelectedIndex = 1;
+            UpdateDemo();
             UpdatePrivacy();
             Tell("");
             return true;

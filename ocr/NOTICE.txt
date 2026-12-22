@@ -1,0 +1,21 @@
+屏译 · 混合语言文字识别
+以下模型及其元数据适用 Apache License 2.0。完整许可见同目录 LICENSE-Apache-2.0.txt。
+
+PP-OCRv5 mobile models
+Upstream weights copyright Baidu and/or the applicable PaddleOCR rights holders.
+ONNX conversion and packaging by RapidOCR. RapidOCR-authored metadata
+copyright the RapidOCR Authors. Distributed under the Apache License 2.0.
+https://github.com/PaddlePaddle/PaddleOCR
+https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/rapidocr/default_models.yaml
+https://rapidai.github.io/RapidOCRDocs/main/en/model_licenses/
+
+PingYi distributes the following RapidOCR v3.10.0 ONNX files unchanged
+apart from filenames. The text tables ch.txt and ko.txt are UTF-8 exports
+of the recognition models' own character metadata, with a final LF.
+
+det.onnx  PP-OCRv5_mobile_det
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx
+ch.onnx   PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx
+ko.onnx   korean_PP-OCRv5_mobile_rec
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx

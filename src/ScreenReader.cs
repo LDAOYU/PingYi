@@ -76,6 +76,8 @@ internal static class ScreenReader
         Bitmap source, Point origin, string languageTag, CancellationToken token, int orientation = 0,
         bool enhanceSmallText = true, int smallTextScale = 0)
     {
+        if (languageTag == "auto")
+            return AutoOcr.Read(source,origin,token,orientation,enhanceSmallText,smallTextScale);
         var first = await OrientedOcr.ReadAsync(source, origin, languageTag, token, orientation).ConfigureAwait(false);
         if (!enhanceSmallText) return first;
         return await OrientedOcr.RefineAsync(source, origin, languageTag, token, orientation,first,smallTextScale).ConfigureAwait(false);
@@ -345,7 +347,7 @@ internal static class ScreenReader
         return top > 0 ? top + bottom : .85;
     }
 
-    private static Color Background(BitmapData source, Rectangle area)
+    internal static Color Background(BitmapData source, Rectangle area)
     {
         // Sample physical pixels just outside the original glyph bounds, before
         // enlargement. Per-channel medians reject stray glyphs and thin separators.

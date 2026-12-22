@@ -1,8 +1,8 @@
 # 屏译 PingYi
 
-在屏幕原文位置直接显示译文。点击译文、拖动或滚动时，下方的软件照常接收鼠标操作。自带离线英译中，在线可选 24 种译文语言。
+在屏幕原文位置直接显示译文。同一画面里的英语、日语、韩语可以一起译成中文，已有中文保持原样。点击译文、拖动或滚动时，下方的软件照常接收鼠标操作。自带离线英译中，在线可选 24 种译文语言。
 
-PingYi is a Windows screen translator with a click-through overlay. Translate English into Simplified Chinese offline, choose from 24 target languages online, and find controls by their original or translated text.
+PingYi is a Windows screen translator with a click-through overlay. It recognizes Chinese, English, Japanese and Korean together on your device. Translate English into Simplified Chinese offline or choose from 24 target languages online.
 
 **[下载 Windows x64 便携版](https://github.com/LDAOYU/PingYi/releases/latest/download/PingYi-Windows-x64.zip)** · [版本记录](https://github.com/LDAOYU/PingYi/releases) · [使用说明](使用说明.txt) · [仅限非商业使用](LICENSE)
 
@@ -12,17 +12,30 @@ PingYi is a Windows screen translator with a click-through overlay. Translate En
 
 ## 快速上手
 
-1. 使用 Windows 10 2004 或更高版本的 x64 系统。完整解压下载的 ZIP，让 `屏译.exe` 和 `offline` 文件夹保持在同一目录。
-2. 双击 `屏译.exe`。便携版自带离线模型和运行时，无需注册或填写密钥。若识别语言里没有英语，请在 Windows 语言设置中安装英语文字识别组件，再重启屏译。
+1. 使用 Windows 10 2004 或更高版本的 x64 系统。完整解压下载的 ZIP，保留 `屏译.exe` 旁边的 `ocr` 和 `offline` 文件夹。
+2. 双击 `屏译.exe`。离线英译中无需密钥。要同时翻译多种语言，请先在“接口设置”选择支持多语言的在线模型。
 3. 切到要翻译的软件，按 **Ctrl+Alt+Q**，在文字周围留一点空白，拖框后松手。按 **Ctrl+Alt+W** 对照原文，按 **Ctrl+Alt+E** 结束翻译。
 
-## 1.9.0 记住翻译模式和模型，支持多语言
+## 1.10.0 同屏识别中英日韩
+
+在主面板将原文语言设为 **自动识别 · 中英日韩**，译文语言选 **简体中文**，再选在线模型。框选、全屏和鼠标圈均可使用，重启后会记住选择。
+
+| 中英日韩混合画面 | 译成中文，右侧原有中文保留 |
+| --- | --- |
+| ![混合语言测试图](docs/auto-mixed.png) | ![原位覆盖测试](docs/auto-overlay.png) |
+
+- **本机识别**使用随包提供的模型，不需要另装日语或韩语 OCR。离线模式只翻译英语，切换原文语言不会自动联网。
+- **按行去重**。先跳过已有中文，再查英中词典和本地缓存。相同文字在多处出现时只翻译一次，结果显示在各自原位。模型和译文语言相同时，可复用对应固定原文语言的缓存。
+- **模拟接口实测**。图中有 15 处文字，3 处中文保留，12 处显示译文。扣除重复和词典命中项，首轮只发送 1 批 8 条原文。修改一条韩语时只发送那一条，重新打开相同画面时命中本地缓存，没有请求。
+- **识别边界**。自动模式把纯汉字标签当作中文，可能跳过只含汉字的日语。需要翻译这类词时，可安装日语 Windows OCR 并手动选择日语。间距很小的不同语言可能被识别成同一行。
+
+## 记住翻译模式和模型
 
 在主面板选择**原文语言、译文语言和翻译引擎**。切换后自动保存，下次打开直接沿用上次选择的在线或离线模式、接口和模型。启动时不自动截图，也不会请求模型列表或翻译接口。
 
-<img src="docs/languages.png" width="420" alt="英语译为日语，预览和翻译引擎随选择更新">
+<img src="docs/auto-panel.png" width="48%" alt="自动识别中英日韩"> <img src="docs/languages.png" width="48%" alt="固定英语译为日语">
 
-- **原文**来自本机已安装的 Windows OCR 语言，包含中文。点中间的双箭头可互换语言。要将译文语言用作原文，请先安装对应的 Windows 文字识别组件，然后重启屏译。
+- **固定原文语言**来自本机已安装的 Windows OCR 语言。点中间的双箭头可互换语言。需要新增固定原文时，请先安装对应的 Windows 文字识别组件，然后重启屏译。自动识别时双箭头不可用。
 - **在线译文**支持简体中文、繁体中文、英语、日语、韩语、法语、德语、西班牙语、葡萄牙语、意大利语、俄语、乌克兰语、越南语、泰语、印尼语、马来语、荷兰语、波兰语、土耳其语、瑞典语、捷克语、印地语、阿拉伯语和希伯来语。翻译效果取决于所选模型。原位预览使用内置示例，切换语言无需请求接口。
 - **离线**支持英语译为简体中文。选择其他组合时请手动选择在线模型。应用不会因为换了语言就自动联网。
 - **升级**时沿用已保存的模型、密钥和简中缓存。1.8.0 没有记录引擎选择，升级后首次默认离线，选择一次在线模型即可。若服务需要密钥，勾选“用当前 Windows 账户加密保存密钥”后即可跨次使用。未勾选仍记住模式和模型，重启后需重新输入密钥。
@@ -57,7 +70,7 @@ PingYi is a Windows screen translator with a click-through overlay. Translate En
 
 - **框选与全屏**　可以仅翻译一次或定时刷新。多屏时可选择要翻译的显示器。
 - **鼠标圈**　默认停稳 1.5 秒后翻译鼠标周围 480 × 320 像素。轻微手抖不会重置计时，翻译后可在框内自由移动。移出后停稳再翻译，新结果出现前保留旧译文。可预览框大小，调整停留时间、防抖半径，或改为手动移框。
-- **小字和侧栏**　默认自动识别横排、左右旋转 90° 和倒置文字。小字增强在本机放大局部图像，自动模式结合 3× 和 4× 的识别结果，也可指定 2× 至 8×。倍率越高，识别通常越慢。译文按原屏幕位置和字号绘制，显示大小可单独调至 70%～160%。
+- **小字和侧栏**　默认自动识别横排、左右旋转 90° 和倒置文字。小字增强在本机放大图像，可指定 2× 至 8×，大图会限制实际倍率。倍率越高，识别通常越慢。译文按原屏幕位置和字号绘制，显示大小可单独调至 70%～160%。
 - **译文留驻**　开启后，不同位置的译文可以同时保留，同一位置显示最新译文。留驻文字固定在屏幕坐标上，页面滚动后可手动清空。
 
 <details>
@@ -89,7 +102,7 @@ PingYi is a Windows screen translator with a click-through overlay. Translate En
 
 ## 可选在线翻译与隐私
 
-首次使用时默认离线。Windows OCR 在本机识别屏幕文字，英语译为简体中文时会先查内置词典，离线模式下再用 OPUS-MT 翻译其余文本。其他语言组合需要支持相应语言的在线模型。
+首次使用时默认离线。固定语言和自动识别都在本机处理画面。英语译为简体中文时会先查内置词典，离线模式下再用 OPUS-MT 翻译其余英文。其他语言组合需要支持相应语言的在线模型。
 
 在“接口设置”选择 DeepSeek 或兼容 OpenAI Chat Completions 的服务，填写地址和密钥，点击“获取模型”后选择模型，也可以手填模型名。点击“测试翻译”会发送一句示例，点击“保存并使用”切换引擎。在线请求可能产生费用。
 
@@ -110,6 +123,7 @@ PingYi is a Windows screen translator with a click-through overlay. Translate En
 ```powershell
 python -X utf8 .\localmt\build.py
 python -X utf8 .\localmt\verify.py
+python -X utf8 .\ocr\build.py
 .\build\publish.ps1 -Zip
 & '.\便携版\屏译.exe'
 ```
@@ -118,4 +132,4 @@ python -X utf8 .\localmt\verify.py
 
 ## 许可
 
-屏译原创代码禁止商业使用，详见 [LICENSE](LICENSE)。第三方模型、运行时和依赖遵循各自的许可条款，随便携版提供的说明位于 `notices`、`offline\NOTICE.txt` 和 `offline\licenses`。
+屏译原创代码禁止商业使用，详见 [LICENSE](LICENSE)。第三方模型、运行时和依赖遵循各自的许可条款，随便携版提供的说明位于 `notices`、`ocr\NOTICE.txt`、`offline\NOTICE.txt` 和 `offline\licenses`。混合识别使用 [RapidOCR 模型清单](https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/rapidocr/default_models.yaml)中的 PP-OCRv5 mobile 模型，详见[构建说明](ocr/README.md)。

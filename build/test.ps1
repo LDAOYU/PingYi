@@ -12,6 +12,10 @@ try {
     if ($LASTEXITCODE) {throw 'Hotkey test failed.'}
     dotnet run --project test\OcrTest -c Release
     if ($LASTEXITCODE) {throw 'OCR test failed.'}
+    dotnet run --project test\AutoDetectorTest -c Release
+    if ($LASTEXITCODE) {throw 'Mixed text detection test failed.'}
+    dotnet run --project test\AutoOcrTest -c Release -- --stress
+    if ($LASTEXITCODE) {throw 'Mixed OCR test failed.'}
     dotnet run --project test\DynamicTest -c Release
     if ($LASTEXITCODE) {throw 'Dynamic OCR test failed.'}
     dotnet run --project test\OrientationTest -c Release -- --tiny

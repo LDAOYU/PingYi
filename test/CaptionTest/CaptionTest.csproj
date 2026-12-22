@@ -13,4 +13,5 @@
     <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv" />
     <Compile Include="..\..\src\CaptionPainter.cs;..\..\src\Windows.cs;..\..\src\ScreenReader.cs" />
   </ItemGroup>
+  <Import Project="..\LinkedOcr.props" />
 </Project>

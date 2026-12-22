@@ -10,4 +10,5 @@
     <Compile Include="..\..\src\ScreenReader.cs;..\..\src\ScreenCache.cs;..\..\src\Oriented*.cs" />
     <EmbeddedResource Include="..\..\src\glossary.tsv" LogicalName="PingYi.glossary.tsv"/>
   </ItemGroup>
+  <Import Project="..\LinkedOcr.props" />
 </Project>

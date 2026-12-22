@@ -31,6 +31,7 @@ internal sealed class Session : IDisposable
     private readonly Dictionary<string, string> cache = new(StringComparer.Ordinal);
     private readonly TranslationCache? storage;
     private readonly string scope;
+    private readonly Dictionary<string,string> sourceScopes = new();
     private bool storageFailed, lookingUp;
     private long preferenceVersion;
     private bool UseStorage => storage != null && config.PersistCache && !storageFailed;
@@ -41,6 +42,7 @@ internal sealed class Session : IDisposable
     private readonly DispatcherTimer timer = new();
     private IReadOnlyList<TextBoxHit>? current;
     private List<(TextBoxHit Box, string Key)> items = new();
+    private readonly List<Area> originals = new();
     private bool disposed, reading, translating, pending, hiddenForCapture;
     private int translatedCount;
     public int Calls { get; private set; }
@@ -55,6 +57,9 @@ internal sealed class Session : IDisposable
         config = settings with { };
         this.storage = storage;
         scope = storage == null ? "" : TranslationCache.Scope(config);
+        if (storage != null && config.Language == MixedText.Auto)
+            foreach (var language in new[]{"en-US","ja-JP","ko-KR","zh-Hans-CN"})
+                sourceScopes[language] = TranslationCache.Scope(config with { Language=language });
         timer.Interval = TimeSpan.FromMilliseconds(Math.Max(100, config.Delay));
         timer.Tick += (_, _) =>
         {
@@ -86,6 +91,7 @@ internal sealed class Session : IDisposable
         pending = deferredUpdate = false;
         current = null;
         items.Clear();
+        originals.Clear();
         explicitRead = unchanged = false;
         remoteRequest?.Cancel();
     }
@@ -330,7 +336,7 @@ internal sealed class Session : IDisposable
         lookingUp = true;
         try
         {
-            var saved = await storage.LookupAsync(scope,missing,generation);
+            var saved = await storage.LookupAsync(scope,missing,generation,sourceScopes);
             if (disposed || revision != target || preference != preferenceVersion || generation != storage.Generation) return;
             foreach (var (key,text) in saved)
                 if (cache.TryAdd(key,text)) LocalHits++;
@@ -341,7 +347,7 @@ internal sealed class Session : IDisposable
 
     private async Task StoreTranslationsAsync(Dictionary<string,string> accepted,long preference,long generation)
     {
-        try { await storage!.StoreAsync(scope,accepted,generation); }
+        try { await storage!.StoreAsync(scope,accepted,generation,sourceScopes); }
         catch (Exception) { StorageError(preference,generation); }
     }
 
@@ -483,14 +489,26 @@ internal sealed class Session : IDisposable
             {
                 current = hits;
                 items = new();
+                originals.Clear();
                 foreach (var hit in hits)
                 {
                     string key = Glossary.Normalize(hit.Text);
                     if (key.Length == 0 || hit.Bounds.Height < (config.EnhanceSmallText ? 4 : 6)) continue;
                     if (!cache.ContainsKey(key))
                     {
-                        if (config.EnglishToSimplified && Glossary.Lookup(key, out var value)) cache[key] = value;
-                        else if (!Glossary.Eligible(key, config.EnglishSource)) continue;
+                        bool english = config.EnglishSource;
+                        if (config.Language == MixedText.Auto)
+                        {
+                            string source = MixedText.Source(key);
+                            if (MixedText.Skip(source,config.TargetLanguage,config.Online))
+                            {
+                                if (source.Length>0) originals.Add(hit.Bounds);
+                                continue;
+                            }
+                            english = source=="en-US";
+                        }
+                        if (english && config.TargetLanguage=="zh-Hans" && Glossary.Lookup(key, out var value)) cache[key] = value;
+                        else if (!Glossary.Eligible(key, english)) continue;
                     }
                     items.Add((hit, key));
                 }
@@ -540,7 +558,16 @@ internal sealed class Session : IDisposable
             explicitRead = false;
             if (labels.Count == 0 && shown != null)
             {
-                unchanged = true;
+                // Keep an untouched label visible if it replaced foreign text
+                // underneath a previous pointer overlay.
+                if (originals.Count>0)
+                {
+                    var remaining = latest.Where(c=>!originals.Any(r=>RetainedCaptions.Overlaps(c.Hit.Bounds,r))).ToArray();
+                    Commit(remaining);
+                    shown.Update(remaining);
+                    translatedCount=remaining.Length;
+                }
+                unchanged = latest.Count>0;
                 RemoveDraft();
                 Report();
                 return;
@@ -581,7 +608,7 @@ internal sealed class Session : IDisposable
 
     private void Commit(IReadOnlyList<Caption> next)
     {
-        if (config.KeepTranslations) retained.Merge(latest, next, config);
+        if (config.KeepTranslations) retained.Merge(latest, next, config, originals);
         latest = next;
     }
 
@@ -707,22 +734,25 @@ internal sealed class RetainedCaptions : IDisposable
         foreach (var layer in surfaces.Values) layer.SetFontPercent(percent);
     }
 
-    internal void Merge(IReadOnlyList<Caption> previous, IReadOnlyList<Caption> incoming, Settings cfg)
+    internal static bool Overlaps(Area a,Area b)
+    {
+        var r=Area.Intersect(a,b);
+        return r.Width>0 && r.Height>0 && r.Height*3>=Math.Min(a.Height,b.Height)
+            && r.Width*5>=Math.Min(a.Width,b.Width);
+    }
+
+    internal void Merge(IReadOnlyList<Caption> previous, IReadOnlyList<Caption> incoming, Settings cfg,
+        IReadOnlyList<Area>? originals=null)
     {
         if (previous.Count == 0 && saved.Count == 0) return;
-        if (previous.SequenceEqual(incoming)) return;
+        if (previous.SequenceEqual(incoming) && originals is not { Count:>0 }) return;
         // Replace older text at the same physical location. Mere adjacency of
         // OCR margins does not count as an overlap.
         bool Covered(Caption item)
         {
             var a = item.Hit.Bounds;
-            foreach (var next in incoming)
-            {
-                var b = next.Hit.Bounds;
-                var r = Area.Intersect(a, b);
-                if (r.Width > 0 && r.Height > 0 && r.Height * 3 >= Math.Min(a.Height,b.Height)
-                    && r.Width * 5 >= Math.Min(a.Width,b.Width)) return true;
-            }
+            foreach (var next in incoming) if (Overlaps(a,next.Hit.Bounds)) return true;
+            if (originals!=null) foreach(var r in originals) if (Overlaps(a,r)) return true;
             return false;
         }
         var keep = saved.Concat(previous).Where(c => !Covered(c)).ToList();
