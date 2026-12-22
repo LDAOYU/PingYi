@@ -16,6 +16,7 @@ namespace PingYi;
 public partial class MainWindow : Window
 {
     private Settings config = Settings.Load();
+    private readonly TranslationCache translations = new(Settings.Root);
     private readonly List<string> tags = new();
     private Hotkeys keys = null!;
     private Session? held;
@@ -307,10 +308,12 @@ public partial class MainWindow : Window
         active?.EditDisplay(true);
         try
         {
-            var form = new DisplayWindow(config,keys.Label(HotAction.Clear)) { Owner=this, Topmost=active!=null };
+            var form = new DisplayWindow(config,keys.Label(HotAction.Clear),translations) { Owner=this, Topmost=active!=null };
+            if (active != null) form.CacheCleared += active.StorageCleared;
             if (active != null) form.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             keys.Bind(form,(HotAction.Orientation,form.OrientationList),(HotAction.TinyText,form.TinyText),
                 (HotAction.SmallScale,form.SmallScaleList),(HotAction.DynamicRefresh,form.DynamicRefresh),
+                (HotAction.PersistCache,form.PersistCache),(HotAction.ClearCache,form.ClearCache),
                 (HotAction.Keep,form.Keep),
                 (HotAction.Defaults,form.Defaults),(HotAction.Save,form.Apply));
             if (form.ShowDialog() == true && form.Result != null)
@@ -319,8 +322,10 @@ public partial class MainWindow : Window
                 active?.SetKeep(config.KeepTranslations);
                 active?.SetFontPercent(config.FontPercent);
                 active?.SetDynamicRefresh(config.DynamicRefresh);
+                active?.SetPersistence(config.PersistCache);
                 active?.SetRecognition(config.Orientation,config.EnhanceSmallText,config.SmallTextScale);
                 UpdateConfigLabels();
+                UpdatePrivacy();
             }
         }
         finally
@@ -355,9 +360,10 @@ public partial class MainWindow : Window
         bool online = EngineList.SelectedIndex == 1;
         PrivacyIcon.Text = online ? "\uE774" : "\uE72E";
         PrivacyIcon.Foreground = online ? Native.Ink("#AB6518") : Native.Ink("#007D70");
-        Privacy.Text = online
-            ? "在线翻译会将未命中词典的文字发送至所选接口，可能产生费用。请避开隐私内容。"
-            : "文字识别和英译中均在本机完成，截图和文字不会上传。";
+        Privacy.Text = (online
+            ? "未命中词典和缓存的文字会发送至所选接口，可能产生费用。"
+            : "截图和文字均在本机处理。") +
+            (config.PersistCache ? "译文加密缓存在本机，可在译文设置中关闭或清空。" : "本地翻译缓存已关闭。");
     }
 
     private void DemoToggle(object sender, RoutedEventArgs e)
@@ -435,7 +441,7 @@ public partial class MainWindow : Window
         {
             if (pointer)
             {
-                var active = new Session(config, ReadPointer);
+                var active = new Session(config, ReadPointer, translations);
                 Launch(active, null, aim);
                 if (session == active && aim) WatchRelease(active,downAt);
             }
@@ -463,7 +469,7 @@ public partial class MainWindow : Window
         await Task.Delay(160);
         if (id != generation || closing) return;
         starting = false;
-        Launch(new Session(area,config), area);
+        Launch(new Session(area,config,translations), area);
     }
 
     private void Launch(Session active, Area? area, bool aiming = false)
@@ -480,6 +486,7 @@ public partial class MainWindow : Window
                 if (session != active) return;
                 toolbar?.Status(text,active.Paused);
                 tray.Text = (active.FollowsPointer ? "屏译 · 鼠标圈 · " : "屏译 · ") + text +
+                    (active.LocalHits > 0 ? $" · 本地命中 {active.LocalHits} 条" : "") +
                     (config.Online ? $" · 请求 {active.Calls} 次" : "") + " · 单击结束";
             };
             active.Error += text =>
@@ -490,6 +497,11 @@ public partial class MainWindow : Window
             {
                 if (session == active) tray.ShowBalloonTip(4200,"已保留上次译文",text +
                     (active.FollowsPointer ? " 已暂停自动移框，可按重定位键重试。" : " 可手动刷新重试。"),Forms.ToolTipIcon.Warning);
+            };
+            active.CacheError += () =>
+            {
+                if (session == active) tray.ShowBalloonTip(4500,"本地缓存暂不可用",
+                    "本轮继续使用内存缓存。可在译文设置中检查或清空本地缓存。",Forms.ToolTipIcon.Warning);
             };
             active.Start(aiming);
             if (session == active && !active.FollowsPointer && (toolbar == null || !toolbar.IsVisible))
@@ -532,6 +544,7 @@ public partial class MainWindow : Window
         keys?.Dispose();
         picker?.Finish(null);
         EndSession();
+        translations.Dispose();
         tray.Visible = false;
         tray.Dispose();
         menu.Dispose();

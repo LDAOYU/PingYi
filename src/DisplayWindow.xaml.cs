@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -9,13 +10,18 @@ namespace PingYi;
 public partial class DisplayWindow : Window
 {
     private readonly Settings initial;
+    private readonly TranslationCache cache;
     private readonly Sample sample = new();
     private bool synchronizing;
+    private bool confirmingClear;
+    private int cacheRevision;
     internal Settings? Result;
+    internal event Action? CacheCleared;
 
-    internal DisplayWindow(Settings settings, string clearKey)
+    internal DisplayWindow(Settings settings, string clearKey, TranslationCache cache)
     {
         initial = settings;
+        this.cache = cache;
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height - 24;
         Preview.Child = sample;
@@ -48,6 +54,69 @@ public partial class DisplayWindow : Window
             FontValue.SelectAll();
         };
         LoadValues(settings);
+        Loaded += async (_, _) => await RefreshCacheCountAsync();
+        PreviewKeyDown += (_, e) =>
+        {
+            if (confirmingClear && e.Key == Key.Escape && e.KeyboardDevice.Modifiers == ModifierKeys.None)
+            {
+                e.Handled = true;
+                SetClearConfirmation(false);
+            }
+        };
+    }
+
+    private async Task RefreshCacheCountAsync()
+    {
+        // Ignore a count requested before a more recent clear.
+        int revision = cacheRevision;
+        string text;
+        try { text = $"所有模型共 {await cache.CountAsync():N0} 条"; }
+        catch { text = "无法统计缓存条数"; }
+        if (revision == cacheRevision) CacheInfo.Text = text;
+    }
+
+    private void SetCacheNotice(string text, bool success = false)
+    {
+        CacheNotice.Text = text;
+        CacheNotice.Foreground = success ? (Brush)FindResource("Green") : Brushes.Sienna;
+        CacheNotice.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void SetClearConfirmation(bool pending)
+    {
+        confirmingClear = pending;
+        CancelClear.Visibility = pending ? Visibility.Visible : Visibility.Collapsed;
+        ClearCache.Content = pending ? "确认清空" : "清空缓存";
+        SetCacheNotice(pending ? "再次确认后立即清空所有模型的本地记录，本轮译文仍可用。" : "");
+        if (pending)
+        {
+            CacheCard.UpdateLayout();
+            CacheCard.BringIntoView();
+        }
+    }
+
+    private void CancelCacheClear(object sender, RoutedEventArgs e) => SetClearConfirmation(false);
+
+    private async void ClearCacheClick(object sender, RoutedEventArgs e)
+    {
+        if (!ClearCache.IsEnabled) return;
+        if (!confirmingClear) { SetClearConfirmation(true); return; }
+
+        SetClearConfirmation(false);
+        ClearCache.IsEnabled = false;
+        cacheRevision++;
+        CacheInfo.Text = "正在清空…";
+        try { await cache.ClearAsync(); }
+        catch
+        {
+            SetCacheNotice("清空缓存失败，请稍后重试。");
+            await RefreshCacheCountAsync();
+            return;
+        }
+        finally { ClearCache.IsEnabled = true; }
+        CacheInfo.Text = "所有模型共 0 条";
+        SetCacheNotice("已清空本地记录，本轮译文仍可用。", true);
+        CacheCleared?.Invoke();
     }
 
     private void Drag(object sender, MouseButtonEventArgs e)
@@ -77,11 +146,16 @@ public partial class DisplayWindow : Window
         OrientationList.SelectedIndex = settings.Orientation;
         TinyText.IsChecked = settings.EnhanceSmallText;
         DynamicRefresh.IsChecked = settings.DynamicRefresh;
+        PersistCache.IsChecked = settings.PersistCache;
         SmallScaleList.SelectedIndex = settings.SmallTextScale is >= 2 and <= 8 ? settings.SmallTextScale - 1 : 0;
         SetPercent(settings.FontPercent);
     }
 
-    private void Reset(object sender, RoutedEventArgs e) => LoadValues(new Settings());
+    private void Reset(object sender, RoutedEventArgs e)
+    {
+        SetClearConfirmation(false);
+        LoadValues(new Settings());
+    }
 
     private void Save(object sender, RoutedEventArgs e)
     {
@@ -98,6 +172,7 @@ public partial class DisplayWindow : Window
             KeepTranslations = Keep.IsChecked == true,
             EnhanceSmallText = TinyText.IsChecked == true,
             DynamicRefresh = DynamicRefresh.IsChecked == true,
+            PersistCache = PersistCache.IsChecked == true,
             SmallTextScale = SmallScaleList.SelectedIndex > 0 ? SmallScaleList.SelectedIndex + 1 : 0,
             FontPercent = percent,
             Orientation = Math.Max(0, OrientationList.SelectedIndex)

@@ -6,6 +6,8 @@ try {
     if ($LASTEXITCODE) {throw 'Pointer test failed.'}
     dotnet run --project test\PointerSessionTest -c Release
     if ($LASTEXITCODE) {throw 'Pointer session test failed.'}
+    dotnet run --project test\CacheTest -c Release
+    if ($LASTEXITCODE) {throw 'Persistent translation cache test failed.'}
     dotnet run --project test\HotkeyTest -c Release
     if ($LASTEXITCODE) {throw 'Hotkey test failed.'}
     dotnet run --project test\OcrTest -c Release

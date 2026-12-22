@@ -60,6 +60,7 @@ namespace PingYi
         public bool EnhanceSmallText { get; set; } = true;
         public int SmallTextScale { get; set; }
         public bool DynamicRefresh { get; set; } = true;
+        public bool PersistCache { get; set; } = true;
         public string Language => "en-US";
         public int Delay => 750;
         public int Style => 0;
@@ -189,6 +190,54 @@ namespace PingYi
         public static string Normalize(string text) => text.Trim();
         public static bool Lookup(string key, out string value) => Terms.TryGetValue(key, out value!);
         public static bool Eligible(string key, bool english) => true;
+    }
+
+    // Shared only by sessions in the same test. No filesystem or actual API
+    // identifiers. The store accepts even blank results so the caller's
+    // filtering is observable, and rejects writes that predate a clear.
+    internal sealed class TranslationCache
+    {
+        internal static string Scope(Settings settings) =>
+            (settings.Online ? "online/" : "offline/") + settings.Language;
+        internal long Generation { get; private set; }
+        internal Dictionary<(string Scope, string Original), string> Entries { get; } = new();
+        internal int Reads { get; private set; }
+        internal int Writes { get; private set; }
+        internal bool FailLookup { get; set; }
+        internal bool FailStore { get; set; }
+        internal bool DelayLookup { get; set; }
+        internal Action? CompleteLookup { get; private set; }
+
+        internal void Clear()
+        {
+            Generation++;
+            Entries.Clear();
+        }
+
+        internal Task<Dictionary<string,string>> LookupAsync(string scope, IReadOnlyList<string> originals, long generation)
+        {
+            Reads++;
+            if (FailLookup)
+                return Task.FromException<Dictionary<string,string>>(new IOException("Simulated cache read failure"));
+            var result = new Dictionary<string,string>(StringComparer.Ordinal);
+            if (generation == Generation)
+                foreach (var original in originals)
+                    if (Entries.TryGetValue((scope,original), out var value)) result[original] = value;
+            if (!DelayLookup) return Task.FromResult(result);
+            DelayLookup = false;
+            var pending = new TaskCompletionSource<Dictionary<string,string>>();
+            CompleteLookup = () => pending.SetResult(result);
+            return pending.Task;
+        }
+
+        internal Task StoreAsync(string scope, IReadOnlyDictionary<string,string> translations, long generation)
+        {
+            Writes++;
+            if (FailStore) return Task.FromException(new IOException("Simulated cache write failure"));
+            if (generation == Generation)
+                foreach (var (key,value) in translations) Entries[(scope,key)] = value;
+            return Task.CompletedTask;
+        }
     }
 
     internal static class Remote

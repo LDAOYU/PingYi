@@ -30,6 +30,7 @@ internal sealed record Settings
     public int Orientation { get; set; }
     public bool EnhanceSmallText { get; set; } = true;
     public bool DynamicRefresh { get; set; } = true;
+    public bool PersistCache { get; set; } = true;
     public int SmallTextScale { get; set; } // 0 = automatic, 2..8 = requested OCR magnification.
     public Dictionary<HotAction,string> Shortcuts { get; set; } = new();
     [JsonIgnore] public bool Online { get; set; }

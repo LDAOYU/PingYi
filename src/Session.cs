@@ -29,6 +29,13 @@ internal sealed class Session : IDisposable
     private IReadOnlyList<Caption> latest = Array.Empty<Caption>();
     private bool cleared, editingDisplay, deferredUpdate, waitingForRetry;
     private readonly Dictionary<string, string> cache = new(StringComparer.Ordinal);
+    private readonly TranslationCache? storage;
+    private readonly string scope;
+    private bool storageFailed, lookingUp;
+    private long preferenceVersion;
+    private bool UseStorage => storage != null && config.PersistCache && !storageFailed;
+    internal int LocalHits { get; private set; }
+    internal event Action? CacheError;
     private readonly CancellationTokenSource stop = new();
     private readonly Offline engine = new();
     private readonly DispatcherTimer timer = new();
@@ -42,10 +49,12 @@ internal sealed class Session : IDisposable
     public event Action<string>? Status;
     public event Action<string>? Error;
     public event Action<string>? Warning;
-    public Session(Area area, Settings settings)
+    public Session(Area area, Settings settings, TranslationCache? storage = null)
     {
         this.area = area;
         config = settings with { };
+        this.storage = storage;
+        scope = storage == null ? "" : TranslationCache.Scope(config);
         timer.Interval = TimeSpan.FromMilliseconds(Math.Max(100, config.Delay));
         timer.Tick += (_, _) =>
         {
@@ -54,7 +63,7 @@ internal sealed class Session : IDisposable
         };
     }
 
-    public Session(Settings settings, Func<Pixel> cursor) : this(Area.Empty, settings)
+    public Session(Settings settings, Func<Pixel> cursor, TranslationCache? storage = null) : this(Area.Empty, settings, storage)
     {
         this.cursor = cursor;
         tracker = new PointerTracker(config.PointerRadius, config.PointerDwellMs);
@@ -289,6 +298,53 @@ internal sealed class Session : IDisposable
     // Apply at the next fixed-area capture. Do not cancel a paid request in flight.
     internal void SetDynamicRefresh(bool enabled) => config.DynamicRefresh = enabled;
 
+    internal void SetPersistence(bool enabled)
+    {
+        if (config.PersistCache == enabled) return;
+        config.PersistCache = enabled;
+        preferenceVersion++;
+        storageFailed = false;
+    }
+
+    internal void StorageCleared()
+    {
+        // Local deletion must not wipe the visible overlay or immediately
+        // re-bill its translations. Keep the existing per-session memory cache.
+        storageFailed = false;
+        preferenceVersion++;
+    }
+
+    private void StorageError(long preference,long generation)
+    {
+        if (disposed || !UseStorage || preference != preferenceVersion || generation != storage!.Generation) return;
+        storageFailed = true;
+        CacheError?.Invoke();
+    }
+
+    private async Task LoadTranslationsAsync(long target)
+    {
+        var missing = items.Select(i=>i.Key).Where(k=>!cache.ContainsKey(k)).Distinct().ToArray();
+        if (missing.Length == 0) return;
+        var preference = preferenceVersion;
+        var generation = storage!.Generation;
+        lookingUp = true;
+        try
+        {
+            var saved = await storage.LookupAsync(scope,missing,generation);
+            if (disposed || revision != target || preference != preferenceVersion || generation != storage.Generation) return;
+            foreach (var (key,text) in saved)
+                if (cache.TryAdd(key,text)) LocalHits++;
+        }
+        catch (Exception) { StorageError(preference,generation); }
+        finally { lookingUp = false; }
+    }
+
+    private async Task StoreTranslationsAsync(Dictionary<string,string> accepted,long preference,long generation)
+    {
+        try { await storage!.StoreAsync(scope,accepted,generation); }
+        catch (Exception) { StorageError(preference,generation); }
+    }
+
     public void SetRecognition(int orientation, bool enhanceSmallText, int smallTextScale = 0)
     {
         if (disposed) return;
@@ -438,6 +494,8 @@ internal sealed class Session : IDisposable
                     }
                     items.Add((hit, key));
                 }
+                if (UseStorage) await LoadTranslationsAsync(target);
+                if (disposed || target != revision) return;
                 Update();
             }
             else Report();
@@ -461,7 +519,9 @@ internal sealed class Session : IDisposable
 
     private void Update()
     {
-        if (disposed || Paused) return;
+        // A previous API response can arrive while the next frame is being
+        // looked up. Let Read finish before scheduling any further requests.
+        if (disposed || Paused || lookingUp) return;
         if (editingDisplay) { deferredUpdate = true; return; }
         var labels = new List<Caption>();
         foreach (var (box, key) in items)
@@ -540,6 +600,8 @@ internal sealed class Session : IDisposable
         if (work.Count == 0) return;
         translating = true;
         var target = revision;
+        var preference = preferenceVersion;
+        long generation = UseStorage ? storage!.Generation : -1;
         using var request = config.Online ? CancellationTokenSource.CreateLinkedTokenSource(stop.Token) : null;
         remoteRequest = request;
         try
@@ -555,11 +617,15 @@ internal sealed class Session : IDisposable
                 var active = items.Select(i => i.Key).ToHashSet();
                 foreach (var k in cache.Keys.Where(k => !active.Contains(k)).Take(5000).ToList()) cache.Remove(k);
             }
+            var accepted = new Dictionary<string,string>(StringComparer.Ordinal);
+            bool save = UseStorage && preference == preferenceVersion && generation == storage!.Generation;
             for (int i = 0; i < work.Count; i++)
             {
                 var translated = (results[i] ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
                 cache[work[i]] = translated.Length > Math.Max(24, work[i].Length * 2) ? "" : translated;
+                if (save && cache[work[i]].Length > 0 && translated != work[i]) accepted[work[i]] = translated;
             }
+            if (accepted.Count != 0) _ = StoreTranslationsAsync(accepted,preference,generation);
         }
         catch (Exception ex)
         {

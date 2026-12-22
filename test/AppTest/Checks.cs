@@ -131,10 +131,13 @@ internal static class Checks
     {
         using var listener=new TcpListener(IPAddress.Loopback,0);
         listener.Start();
-        using var session=new Session(area,new Settings {
+        string root=Path.Combine(Settings.Root,"local-http-test");
+        var settings=new Settings {
             Refresh=0, Online=true, Custom=true, Model="test", Language="en-US",
             Endpoint="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/v1"
-        });
+        };
+        using var writer=new TranslationCache(root);
+        using var session=new Session(area,settings,writer);
         session.Error+=_=>Assert(false,"Dynamic session error");
         var capture=Get<ScreenCache>(session,"capture");
         async Task<string[]> Answer(string translated)
@@ -146,11 +149,12 @@ internal static class Checks
             var data=doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString();
             return JsonSerializer.Deserialize<string[]>(data!)!;
         }
-        async Task Settle()
+        async Task Settle(Session? active=null)
         {
-            for (int i=0;i<160 && (Get<bool>(session,"reading") || Get<bool>(session,"translating"));i++)
+            active ??= session;
+            for (int i=0;i<160 && (Get<bool>(active,"reading") || Get<bool>(active,"translating"));i++)
                 await Task.Delay(30);
-            Assert(!Get<bool>(session,"reading") && !Get<bool>(session,"translating"),"Dynamic session idle");
+            Assert(!Get<bool>(active,"reading") && !Get<bool>(active,"translating"),"Dynamic session idle");
         }
         async Task RefreshHeading(string title)
         {
@@ -185,8 +189,35 @@ internal static class Checks
         await Settle();
         Assert(session.Calls==2 && !listener.Pending() && session.Search("花园大门").Length==1,
             "Dynamic repeated heading reuses the local translation without another HTTP request");
+        session.Dispose();
+        writer.Dispose();
+        await Task.Delay(100);
+        using var disk=new TranslationCache(root);
+        Assert(await disk.CountAsync()==2,"Persistent cache contains only accepted API translations");
+        using (var secondRun=new Session(area,settings,disk))
+        {
+            secondRun.Start();
+            await Settle(secondRun);
+            Assert(secondRun.Calls==0 && !listener.Pending() && secondRun.LocalHits==2 &&
+                secondRun.Search("花园大门").Length==1 && secondRun.Search("项目保存成功").Length==1,
+                "Persistent cache reopens on the same OCR screen with zero HTTP requests");
+            await disk.ClearAsync();
+            secondRun.StorageCleared();
+            secondRun.Refresh();
+            await Settle(secondRun);
+            Assert(secondRun.HasCaptions && secondRun.Calls==0 && await disk.CountAsync()==0,
+                "Persistent clear keeps the current frame and makes no paid request");
+        }
         demo.Heading=null;
         demo.InvalidateVisual();
+        await Task.Delay(150);
+        using var thirdRun=new Session(area,settings,disk);
+        var afterClear=Answer("项目保存成功");
+        thirdRun.Start();
+        var sentAgain=await afterClear;
+        await Settle(thirdRun);
+        Assert(thirdRun.Calls==1 && thirdRun.LocalHits==0 && sentAgain.SequenceEqual(initial) &&
+            await disk.CountAsync()==1,"Persistent clear allows a fresh request in a new session");
     }
 
     static async Task TestSmallText(App app)
@@ -297,12 +328,17 @@ internal static class Checks
         await TestModels(api);
         api.Close();
         var hotkeys=Get<Hotkeys>(main,"keys");
-        var display = new DisplayWindow(new Settings(),"F9"){Owner=main};
+        var disk=Get<TranslationCache>(main,"translations");
+        await disk.StoreAsync("test",new Dictionary<string,string>{{"sample","示例"}},disk.Generation);
+        var display = new DisplayWindow(new Settings(),"F9",disk){Owner=main};
         display.ContentRendered += async (_,_) =>
         {
             await Task.Delay(130);
             Assert(display.Keep.IsChecked==false && display.FontScale.Value==100,"Default automatic font size and retention off");
             Assert(display.DynamicRefresh.IsChecked==true,"Dynamic recognition on by default");
+            Assert(display.PersistCache.IsChecked==true && display.CacheInfo.Text.Contains("1 条"),
+                "Persistent cache defaults on and counts stored records");
+            display.PersistCache.IsChecked=false;
             display.DynamicRefresh.IsChecked=false;
             display.FontValue.Text="161";
             display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -321,6 +357,7 @@ internal static class Checks
             Assert(display.OrientationList.SelectedIndex==0,"Restoring defaults selects automatic four-way recognition");
             Assert(display.TinyText.IsChecked==true,"Restoring defaults enables small-text recognition");
             Assert(display.DynamicRefresh.IsChecked==true,"Restoring defaults enables dynamic recognition");
+            Assert(display.PersistCache.IsChecked==true,"Persistent cache preference restored");
             Assert(display.SmallScaleList.SelectedIndex==0 && display.SmallScaleList.IsEnabled,
                 "Restoring defaults selects automatic OCR scale");
             display.OrientationList.SelectedIndex=3;
@@ -331,6 +368,17 @@ internal static class Checks
             display.SmallScaleList.SelectedIndex=7;
             await Task.Delay(90);
             Snap("display",display);
+            void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            display.PersistCache.IsChecked=false;
+            Press(display.ClearCache);
+            Assert(display.CancelClear.IsVisible && await disk.CountAsync()==1,"Persistent clear requires confirmation");
+            Press(display.CancelClear);
+            Assert(!display.CancelClear.IsVisible && await disk.CountAsync()==1,"Persistent clear can be cancelled");
+            Press(display.ClearCache);
+            Press(display.ClearCache);
+            for(int i=0;i<60 && !display.ClearCache.IsEnabled;i++) await Task.Delay(30);
+            Assert(await disk.CountAsync()==0 && display.CacheInfo.Text.Contains("0 条") && display.CacheNotice.IsVisible,
+                "Persistent clear works immediately even with the switch off");
             display.DynamicRefresh.IsChecked=false;
             display.FontValue.Text="120";
             display.OrientationList.SelectedIndex=4;
@@ -338,6 +386,7 @@ internal static class Checks
             display.Apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         };
         display.ShowDialog();
+        Assert(!Settings.Load().PersistCache,"Persistent cache disabled preference survives reload");
         Assert(Settings.Load() is {FontPercent:120,KeepTranslations:true,Orientation:4,EnhanceSmallText:false,SmallTextScale:8,DynamicRefresh:false},
             "Saved 8x recognition independently from the caption size");
         var editor=new HotkeyWindow(hotkeys,new Settings()){Owner=main};

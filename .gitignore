@@ -3,6 +3,7 @@
 **/test-profile/
 **/isolated-settings/
 **/settings.json*
+**/translation-cache.dat*
 *.user
 *.suo
 .vs/

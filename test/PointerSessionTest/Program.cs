@@ -9,6 +9,7 @@ namespace PingYi;
 internal static class Program
 {
     private static int assertions;
+    private static int cacheErrors;
     private static Point cursor;
     private const string Next = "The train has just left the station.";
     private const string Third = "The garden gate has opened.";
@@ -27,6 +28,7 @@ internal static class Program
         cursor = Center;
         Errors.Clear();
         Warnings.Clear();
+        cacheErrors = 0;
         TranslationWindow.Reset();
         Remote.Requests.Clear();
         Remote.Complete = null;
@@ -993,6 +995,237 @@ internal static class Program
         CaptionsAt((changed, "译文3"), (repeated, "译文2"), (back, "译文1.2"));
     }
 
+    // Reset once per scenario. The fake disk and request counter survive each
+    // session boundary, whereas the screen cache and translation memory do not.
+    private static Session CachedSession(TranslationCache storage, Settings settings,
+                                         bool pointer, params TextBoxHit[] frame)
+    {
+        var s = pointer ? new Session(settings, () => cursor, storage)
+                        : new Session(Initial, settings, storage);
+        s.Error += Errors.Add;
+        s.Warning += Warnings.Add;
+        s.CacheError += () => cacheErrors++;
+        Screen.Frame = frame;
+        s.Start();
+        if (pointer) Tick(settings.PointerDwellMs);
+        return s;
+    }
+
+    private static void ReuseAcrossSessions(bool online)
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var settings = new Settings(200, online);
+        var scope = TranslationCache.Scope(settings);
+        var term = Row(Initial, 0, "Open File");
+        var first = Row(Initial, 1, Next);
+        var again = Row(Initial, 2, " " + Next + " ");
+        var moved = Row(Initial, 4, Next);
+        var added = Row(Initial, 5, Third);
+        using (var s = CachedSession(storage, settings, false, term, first, again))
+        {
+            Counts(1, 1);
+            CaptionsAt((term, "打开文件"), (first, "译文1"), (again, "译文1"));
+            Check(s.Calls == (online ? 1 : 0), "wrong API counter for the first session");
+            Check(s.LocalHits == 0, "glossary or freshly translated text counted as a persistent hit");
+            Check(storage.Entries.Count == 1 && storage.Entries[(scope,Next)] == "译文1",
+                "persistence failed to filter glossary and repeated text");
+        }
+        using (var s = CachedSession(storage, settings, true, moved, again))
+        {
+            Counts(1, 1);
+            CaptionsAt((moved, "译文1"), (again, "译文1"));
+            Check(s.Calls == 0, "a persistent hit incurred an API call in pointer mode");
+            Check(s.LocalHits == 1, "the same saved text in multiple locations counted twice");
+        }
+        using (var s = CachedSession(storage, settings, false, added, moved, term))
+        {
+            Counts(1, 2);
+            Check(Remote.Requests[1].SequenceEqual(new[] { Third }), "mixed persistent hit and miss repeated a translation");
+            CaptionsAt((added, "译文2"), (moved, "译文1"), (term, "打开文件"));
+            Screen.Frame = new[] { added, first };
+            Tick(750);
+            Check(s.LocalHits == 1, "a memory hit inflated the persistent hit count");
+        }
+        var other = settings with { Online = !online };
+        using (var s = CachedSession(storage, other, false, first))
+        {
+            Counts(1, 3);
+            CaptionsAt((first, "译文3"));
+            Check(storage.Entries[(scope,Next)] == "译文1" &&
+                  storage.Entries[(TranslationCache.Scope(other),Next)] == "译文3",
+                "online and offline engines shared the same persisted result");
+        }
+    }
+
+    private static void PersistenceDisabled()
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var settings = new Settings(200) { PersistCache = false };
+        var scope = TranslationCache.Scope(settings);
+        storage.Entries[(scope,Next)] = "旧译文";
+        var first = Row(Initial, 0, Next);
+        var moved = Row(Initial, 1, Next);
+        var added = Row(Initial, 2, Third);
+        using var s = CachedSession(storage, settings, false, first);
+        Counts(1, 1);
+        CaptionsAt((first, "译文1"));
+        Screen.Frame = new[] { moved };
+        Tick(750);
+        Counts(2, 1);
+        CaptionsAt((moved, "译文1"));
+        Check(storage.Reads == 0 && storage.Writes == 0, "disabled persistence still touched the store");
+        s.SetPersistence(true);
+        Screen.Frame = new[] { moved, added };
+        Tick(750);
+        Counts(3, 2);
+        CaptionsAt((moved, "译文1"), (added, "译文2"));
+        Check(storage.Entries[(scope,Next)] == "旧译文" && storage.Entries[(scope,Third)] == "译文2",
+            "enabling persistence backfilled private text or omitted new translations");
+        int reads = storage.Reads, writes = storage.Writes;
+        s.SetPersistence(false);
+        Screen.Frame = new[] { Row(Initial, 3, Fourth) };
+        Tick(750);
+        Counts(4, 3);
+        Check(storage.Reads == reads && storage.Writes == writes, "disabling persistence did not stop storage access");
+    }
+
+    private static void ClearPersistentDuringRequest()
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var settings = new Settings(200);
+        var first = Row(Initial, 0, Next);
+        var delayed = Row(Initial, 1, Third);
+        var fresh = Row(Initial, 2, Fourth);
+        using (var s = CachedSession(storage, settings, false, first))
+        {
+            Check(storage.Entries.Count == 1, "nothing persisted before clearing");
+            Remote.DelayNext = true;
+            Screen.Frame = new[] { first, delayed };
+            Tick(750);
+            Counts(2, 2);
+            storage.Clear(); // The UI clears disk only. No session reset.
+            Remote.Complete!();
+            CaptionsAt((first, "译文1"), (delayed, "译文2"));
+            Check(storage.Entries.Count == 0, "late translation repopulated cleared storage");
+            Screen.Frame = new[] { delayed, first, fresh };
+            Tick(750);
+            Counts(3, 3);
+            CaptionsAt((first, "译文1"), (delayed, "译文2"), (fresh, "译文3"));
+            Check(Remote.Requests[2].SequenceEqual(new[] { Fourth }) &&
+                  storage.Entries.Keys.Single().Original == Fourth, "clear damaged memory or blocked future saves");
+        }
+        using var reopened = CachedSession(storage, settings, true, first, fresh);
+        Counts(1, 4);
+        CaptionsAt((first, "译文4"), (fresh, "译文3"));
+    }
+
+    private static void ChangePersistenceDuringRequest(bool initiallyEnabled, bool finallyEnabled)
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var settings = new Settings(200) { PersistCache = initiallyEnabled };
+        var first = Row(Initial, 1, Next);
+        Remote.DelayNext = true;
+        using var s = CachedSession(storage, settings, false, first);
+        Counts(1, 1);
+        if (initiallyEnabled) s.SetPersistence(false);
+        if (finallyEnabled) s.SetPersistence(true);
+        Remote.Complete!();
+        CaptionsAt((first, "译文1"));
+        Check(storage.Writes == 0, "a request straddling disabled persistence wrote a translation");
+        Screen.Frame = new[] { first, Row(Initial, 2, Third) };
+        Tick(750);
+        Counts(2, 2);
+        Check(finallyEnabled ? storage.Entries.Keys.Single().Original == Third : storage.Writes == 0,
+            "new work ignored the latest persistence preference");
+    }
+
+    private static void CacheFailure(bool read)
+    {
+        Reset();
+        var storage = new TranslationCache { FailLookup = read, FailStore = !read };
+        var first = Row(Initial, 1, Next);
+        using var s = CachedSession(storage, new Settings(200), false, first);
+        Check((read ? storage.Reads : storage.Writes) > 0, "the simulated storage failure was not exercised");
+        Counts(1, 1);
+        CaptionsAt((first, "译文1"));
+        Screen.Frame = new[] { first, Row(Initial, 2, Third) };
+        Tick(750);
+        Counts(2, 2);
+        CaptionsAt((first, "译文1"), (Screen.Frame[1], "译文2"));
+        Check(cacheErrors == 1, "cache fault was silent or repeatedly notified");
+        storage.FailLookup = storage.FailStore = false;
+        storage.Clear();
+        s.StorageCleared();
+        Screen.Frame = new[] { first, Row(Initial, 3, Fourth) };
+        Tick(750);
+        Counts(3, 3);
+        CaptionsAt((first, "译文1"), (Screen.Frame[1], "译文3"));
+        Check(cacheErrors == 1 && storage.Entries.Keys.Single().Original == Fourth,
+            "storage failed to recover after explicit clearing");
+    }
+
+    private static void ApiCompletesDuringLookup()
+    {
+        Reset();
+        var settings = new Settings(200);
+        var storage = new TranslationCache();
+        storage.Entries[(TranslationCache.Scope(settings),Third)] = "已存译文";
+        Remote.DelayNext = true;
+        using var s = CachedSession(storage, settings, false, Row(Initial, 0, Next));
+        Counts(1, 1);
+        var moved = Row(Initial, 4, Next);
+        var saved = Row(Initial, 1, Third);
+        var fresh = Row(Initial, 2, Fourth);
+        storage.DelayLookup = true;
+        Screen.Frame = new[] { moved, saved, fresh };
+        Tick(750);
+        Remote.Complete!();
+        Counts(2, 1);
+        storage.CompleteLookup!();
+        Counts(2, 2);
+        Check(s.LocalHits == 1 && Remote.Requests[1].SequenceEqual(new[] { Fourth }),
+            "an API response outran the next lookup and billed an already saved line");
+        CaptionsAt((moved, "译文1"), (saved, "已存译文"), (fresh, "译文2"));
+    }
+
+    private static void DisableDuringLookup()
+    {
+        Reset();
+        var settings = new Settings(200);
+        var storage = new TranslationCache { DelayLookup = true };
+        storage.Entries[(TranslationCache.Scope(settings),Next)] = "旧译文";
+        var row = Row(Initial, 0, Next);
+        using var s = CachedSession(storage, settings, false, row);
+        Counts(1, 0);
+        s.SetPersistence(false);
+        storage.CompleteLookup!();
+        Counts(1, 1);
+        Check(s.LocalHits == 0 && storage.Writes == 0, "late cache read ignored disabled persistence");
+        CaptionsAt((row, "译文1"));
+    }
+
+    private static void BlankTranslationNotStored()
+    {
+        Reset();
+        var storage = new TranslationCache();
+        var settings = new Settings(200);
+        var first = Row(Initial, 1, Next);
+        Remote.BlankNext = true;
+        using (var s = CachedSession(storage, settings, false, first))
+        {
+            Counts(1, 1);
+            CaptionsAt();
+            Check(storage.Entries.Count == 0, "blank output was persisted");
+        }
+        using var retry = CachedSession(storage, settings, false, first);
+        Counts(1, 2);
+        CaptionsAt((first, "译文2"));
+    }
+
     public static int Main()
     {
         DwellAndDrift(200);
@@ -1030,6 +1263,18 @@ internal static class Program
         DynamicModeSwitch();
         FailureKeepsStaticCaptions();
         NewFrameDuringRequest();
+        ReuseAcrossSessions(true);
+        ReuseAcrossSessions(false);
+        PersistenceDisabled();
+        ClearPersistentDuringRequest();
+        ChangePersistenceDuringRequest(true, false);
+        ChangePersistenceDuringRequest(true, true);
+        ChangePersistenceDuringRequest(false, true);
+        CacheFailure(true);
+        CacheFailure(false);
+        ApiCompletesDuringLookup();
+        DisableDuringLookup();
+        BlankTranslationNotStored();
         Console.WriteLine($"Pointer session: {assertions} assertions passed (virtual time, no desktop or network).");
         return 0;
     }

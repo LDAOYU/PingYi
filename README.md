@@ -16,7 +16,15 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 2. 双击 `屏译.exe`。便携版自带离线模型和运行时，无需注册或填写密钥。若识别语言里没有英语，请在 Windows 语言设置中安装英语文字识别组件，再重启屏译。
 3. 切到要翻译的软件，按 **Ctrl+Alt+Q**，在文字周围留一点空白，拖框后松手。按 **Ctrl+Alt+W** 对照原文，按 **Ctrl+Alt+E** 结束翻译。
 
-## 1.7.0 新增动态识别
+## 1.8.0 新增本地翻译缓存
+
+默认开启。第一次翻译成功后，屏译把译文加密保存在本机。下次打开软件时，识别到相同原文就可以直接显示已有译文，命中的文字不会再发给 API。
+
+- 按 **Ctrl+Alt+D** 打开“译文设置”，在“本地翻译缓存”查看总条数、开关缓存或清空记录。关闭并保存后，翻译时停止读写本地缓存，已有记录保留。
+- 在线缓存按接口地址、模型和原文语言区分，离线缓存单独保存。启动时仍默认离线，切回原来的在线模型即可复用它的缓存。托盘提示会显示本轮本地命中条数和在线请求次数。
+- 点“清空缓存”并再次确认，立即删除所有模型的本地记录。本轮已显示的译文和内存去重仍然有效。清空后如果不想继续保存，请同时关闭开关并保存设置。
+
+## 动态识别
 
 看一段对话时，如果只有字幕换了，菜单和按钮的译文会留在原处。框选与全屏默认开启动态识别，按 **Ctrl+Alt+D** 进入译文设置，按 **Ctrl+8** 切换开关，保存后从下次刷新生效。
 
@@ -62,6 +70,7 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 | Ctrl+Alt+D | 打开译文设置 |
 | Ctrl+5 / Ctrl+6 / Ctrl+7 | 在译文设置中切换原文方向、开关小字增强、切换识别倍率 |
 | Ctrl+8 | 在译文设置中开关动态识别 |
+| Ctrl+9 / Ctrl+Shift+Delete | 在译文设置中开关本地翻译缓存 / 清空缓存（再次确认） |
 | Ctrl+Alt+I / Ctrl+Alt+K | 接口设置 / 自定义快捷键 |
 | Ctrl+Alt+E | 结束翻译，返回主面板 |
 
@@ -71,7 +80,9 @@ PingYi is a Windows screen translator with a click-through overlay. It translate
 
 在“接口设置”选择 DeepSeek 或兼容 OpenAI Chat Completions 的服务，填写地址和密钥，点击“获取模型”后选择模型，也可以手填模型名。点击“测试翻译”会发送一句示例，点击“保存并使用”切换引擎。在线请求可能产生费用。
 
-截图在本机处理。在线模式会将需要翻译且未命中词典或本轮缓存的文字发送到所选接口。请避开密码、私聊和机密文件。屏译不保存截图或翻译记录。设置位于 `%LOCALAPPDATA%\PingYi\settings.json`，选择记住密钥时使用当前 Windows 用户的 DPAPI 加密。
+截图在本机处理，不写入磁盘。在线模式只向所选接口发送未命中词典和缓存的待译文字。请避开密码、私聊和机密文件。
+
+本地缓存文件为 `%LOCALAPPDATA%\PingYi\translation-cache.dat`。它使用当前 Windows 账户的 DPAPI 加密，保存原文与翻译配置的摘要及对应译文。缓存不会保存 API 密钥、截图或屏幕坐标。最多保留约 1.6 万条记录，文件上限为 8 MiB，超出后会淘汰较早的记录。设置独立保存在 `%LOCALAPPDATA%\PingYi\settings.json`，选择记住密钥时会单独加密。
 
 ## 已知限制
 
